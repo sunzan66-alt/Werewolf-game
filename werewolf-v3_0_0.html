@@ -671,6 +671,22 @@
     .ggrid{grid-template-columns:repeat(4,1fr)}
     .title{font-size:34px}
   }
+  /* ===== v3.26.0 — กันการเลือกข้อความทั้ง UI (แตะค้างแล้วขึ้นแถบเทาบน iPad) ===== */
+  body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  input,textarea{-webkit-user-select:text;user-select:text}
+  /* ===== v3.26.0 — จับเวลาเต็มจอ ===== */
+  .daytimer{cursor:pointer}
+  .tfull{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vmin;
+    background:linear-gradient(180deg,#0b1026 0%,#0d1230 55%,#0a0e22 100%);
+    padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom))}
+  .tfull .tf-day{font-size:clamp(14px,3.4vmin,30px);letter-spacing:.22em;text-transform:uppercase;color:var(--muted);text-align:center}
+  .tfull .tf-time{font-weight:800;line-height:1;letter-spacing:.02em;color:var(--gold);font-variant-numeric:tabular-nums;text-align:center;
+    font-size:clamp(56px,min(26vw,44vh),360px)}
+  .tfull .tf-hint{position:absolute;left:0;right:0;text-align:center;bottom:calc(16px + env(safe-area-inset-bottom));
+    font-size:clamp(12px,2.6vmin,20px);color:var(--muted);opacity:.6}
+  .tfull.warn .tf-time{color:#f0b25a}
+  .tfull.danger .tf-time{color:#f0908e}
+  .tfull.up .tf-time{color:#f0908e;animation:tpulse 1s ease-in-out infinite;font-size:clamp(30px,min(11vw,16vh),120px)}
 </style>
 </head>
 <body>
@@ -680,7 +696,7 @@
 <div id="fade-overlay"></div>
 <div id="sunrise-overlay"><div class="duskDarken"></div><div class="duskFog"></div><div class="sunriseGlow"></div><div class="sunDisc"></div><div class="dayCloud dc1"></div><div class="dayCloud dc2"></div><div class="sunRay sunRay1"></div><div class="sunRay sunRay2"></div><div class="bird b1"></div><div class="bird b2"></div><div class="dayMote dm1"></div><div class="dayMote dm2"></div><div class="dayMote dm3"></div><div class="transLabel"></div></div>
 <div id="night-overlay"><div class="duskClouds dc1"></div><div class="duskClouds dc2"></div><div class="moonGlow"></div><div class="bat bt1"></div><div class="bat bt2"></div><div class="nightFog"></div><div class="transLabel"></div></div>
-<div id="verbadge">v3.25.6</div>
+<div id="verbadge">v3.26.0</div>
 
 <script>
 const ROLES = [
@@ -1126,7 +1142,7 @@ th:{
   actCursedConvert:'{target} กลายเป็นหมาป่า', actWolfPoisoned:'🐺 หมาป่าอาหารเป็นพิษ คืนนี้ออกล่าไม่ได้', actLoneWolfPoisoned:'🐺 หมาป่าเดียวดายอาหารเป็นพิษ คืนนี้ออกล่าไม่ได้',
   actRecruited:'{actor} ชวน {target} เข้าลัทธิ', actBit:'{actor} กัด {target}', actVampireKilled:'{target} ตายจากพิษแวมไพร์',
   actConverted:'{actor} เปลี่ยน {target} เป็นหมาป่า', actShapeshifted:'{actor} จำแลงเป็น {target}',
-  actSeerChecked:'เทพพยากรณ์ ตรวจสอบ {target}', actSorcChecked:'นางปีศาจ ตรวจสอบ {target}',
+  actSeerChecked:'{actor} ตรวจสอบ {target}', actSorcChecked:'{actor} ตรวจสอบ {target}',
   actBeggarWin:'ยาจก {target} ตาย — ชนะทันที!',
   actLoverDied:'{target} ตายตามคู่รัก', actVampireBlocked:'{actor} พยายามกัด {target} แต่ถูกป้องกันไว้ได้',
   actPrinceRevealed:'{target} คือเจ้าชาย! เปิดเผยตัวตน', actSilenced:'{actor} สั่งห้าม {target} พูด', actSpellcasterCurseDeath:'{target} ตายจากคำสาปของจอมเวท',
@@ -1299,7 +1315,7 @@ th:{
   idDoneBtn:'🎮 เข้าสู่เกม', idDoneWait:'ยังระบุไม่ครบ',
   idPickFor:'เลือกชื่อสำหรับ', idClose:'เสร็จ', idUnknownRole:'ยังไม่ระบุ',
   cardDayNoVote:'คืนระบุตัวผ่านไป — วันนี้คุยกันได้ แต่ยังโหวตไม่ได้',
-  cardToNightBtn:'🌙 เข้าสู่คืน', sndToggle:'เปิด/ปิดเสียงทั้งหมด',
+  cardToNightBtn:'🌙 เข้าสู่คืน', tapToClose:'แตะที่ใดก็ได้เพื่อปิด', sndToggle:'เปิด/ปิดเสียงทั้งหมด',
   modHasModTooltip:'ผู้ดำเนินเกมถือโทรศัพท์ ดำเนินเกมตามปกติ',
   modNoModTooltip:'ส่งโทรศัพท์ให้ผู้เล่นทีละคนตอนกลางคืน ทุกคนได้เล่น ไม่มีใครต้องเสียสละ',
   modChooseBtn:'เลือกเอง', modChooseTooltip:'เลือกผู้เล่นที่จะเป็นผู้ดำเนินเกมด้วยตัวเอง',
@@ -1435,7 +1451,7 @@ en:{
   actCursedConvert:'{target} became a werewolf.', actWolfPoisoned:'🐺 The Werewolves got food poisoning and could not hunt tonight.', actLoneWolfPoisoned:'🐺 The Lone Wolf got food poisoning and could not hunt tonight.',
   actRecruited:'{actor} recruited {target} into the cult', actBit:'{actor} bit {target}', actVampireKilled:'{target} died from Vampire Poison.',
   actConverted:'{actor} converted {target} into a werewolf', actShapeshifted:'{actor} disguised as {target}',
-  actSeerChecked:'Seer investigated {target}', actSorcChecked:'Sorcerer investigated {target}',
+  actSeerChecked:'{actor} investigated {target}', actSorcChecked:'{actor} investigated {target}',
   actBeggarWin:'Beggar {target} was eliminated — instant win!',
   actLoverDied:"{target} died from Lover's Bond.", actVampireBlocked:'The Vampire attempted to bite {target}, but the attack was blocked.',
   actPrinceRevealed:'{target} is the Prince! Revealed.', actSilenced:'{actor} silenced {target}.', actSpellcasterCurseDeath:"{target} died from the Spellcaster's Curse.",
@@ -1592,7 +1608,7 @@ en:{
   idDoneBtn:'🎮 Enter the game', idDoneWait:'Not all identified yet',
   idPickFor:'Pick names for', idClose:'Done', idUnknownRole:'Not identified yet',
   cardDayNoVote:'The identify night is over — talk it out today, but no voting yet',
-  cardToNightBtn:'🌙 Go to night', sndToggle:'Mute / unmute everything',
+  cardToNightBtn:'🌙 Go to night', tapToClose:'Tap anywhere to close', sndToggle:'Mute / unmute everything',
   modHasModTooltip:'One player manages the game as usual.',
   modNoModTooltip:'Phone passes to each player at night. Everyone plays — no moderator needed.',
   modChooseBtn:'Choose Yourself', modChooseTooltip:'Pick which player you want to be the Moderator.',
@@ -1942,6 +1958,32 @@ function fmtTimer(){
   const s=Math.max(0,Math.ceil((G.timerEnd-Date.now())/1000));
   return '⏱️ '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 }
+function fmtTimerPlain(){
+  if(!G||!G.timerEnd) return S.timerMin+':00';
+  const s=Math.max(0,Math.ceil((G.timerEnd-Date.now())/1000));
+  return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+}
+// จอเต็ม — overlay ทับหน้าเดิม (ห้ามแทนที่ เพราะ tickTimer() หยุดเดินถ้าหา #daytimer ไม่เจอ)
+function viewTimerFull(){
+  if(!G||!G.timerBig||G.phase!=='day'||!(S.timerMin>0)) return '';
+  return `<div class="tfull ${G.timerExpired?'up':''}" id="tfull">
+    <div class="tf-day">${T('phaseDay',{n:G.dayNo})}</div>
+    <div class="tf-time" id="daytimerBig">${G.timerExpired?T('timerExpired'):fmtTimerPlain()}</div>
+    <div class="tf-hint">${T('tapToClose')}</div>
+  </div>`;
+}
+let _wakeLock=null;
+function acquireWakeLock(){
+  try{
+    if(!('wakeLock' in navigator) || _wakeLock) return;
+    navigator.wakeLock.request('screen').then(wl=>{
+      _wakeLock=wl;
+      wl.addEventListener('release',()=>{ _wakeLock=null; });
+    }).catch(()=>{});
+  }catch(e){}
+}
+function releaseWakeLock(){ try{ if(_wakeLock){ _wakeLock.release(); _wakeLock=null; } }catch(e){} }
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible' && G && G.timerBig) acquireWakeLock(); });
 function startDayTimer(){
   stopTimer();
   if(!(S.timerMin>0)||!G) return;
@@ -1978,6 +2020,9 @@ function tickTimer(){
       }
     }
     el.classList.add('up'); el.textContent=T('timerExpired');
+    const bg0=document.getElementById('daytimerBig'), tf0=document.getElementById('tfull');
+    if(bg0) bg0.textContent=T('timerExpired');
+    if(tf0){ tf0.classList.remove('warn','danger'); tf0.classList.add('up'); }
     stopTimer(); return;
   }
   const s=Math.ceil(rem/1000);
@@ -1990,6 +2035,12 @@ function tickTimer(){
     playSound('tick');
   }
   el.textContent='⏱️ '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+  const bg=document.getElementById('daytimerBig'), tf=document.getElementById('tfull');
+  if(bg) bg.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+  if(tf){
+    tf.classList.remove('warn','danger','up');
+    if(s<10) tf.classList.add('danger'); else if(s<30) tf.classList.add('warn');
+  }
 }
 let UNDO=null;
 function pushUndo(){ UNDO=JSON.parse(JSON.stringify(G)); }
@@ -2164,7 +2215,7 @@ function startRun(){
      pendingCupidGrant:null, _resumeNightAfterCupid:false,
      tool:'kill', check:null, hunterQueue:[], afterHunter:null,
      vampKilledThisDay:null,
-     drunkRevealed:false, idPick:null, idCupidDone:false,
+     drunkRevealed:false, idPick:null, idCupidDone:false, timerBig:false,
      deaths:[], banner:null, winner:null, history:[], showHistory:false, historyCollapsed:{}, deathLog:[]};
   // No Moderator Mode: ห้ามเริ่มเกมที่ Cupid Gate เด็ดขาด -- ต้องแก้ก่อน render() ครั้งแรกข้างล่าง ไม่ใช่หลังจากนั้น (แก้ทีหลังทำให้เฟรมแรกที่ผู้ใช้เห็นยังเป็น Cupid Gate ค้างอยู่ก่อนค่อยถูกต้องในเฟรมถัดไป)
   if(S.noMod && G.phase==='cupid'){ G.phase='night'; }
@@ -2282,6 +2333,21 @@ function checkWin(){
   const wolfTieBlockedByLover=(wolfN===(N-wolfN)) && oppIdx.length===1 && killerWolves===1 &&
     !!(G.loverPairs||[]).some(pr=>pr.includes(oppIdx[0]) && pr.some(j=>j!==oppIdx[0] && G.alive[j] && teamOf(j)==='wolf'));
   if(killerWolves>0 && wolfN >= N-wolfN && !wolfTieBlockedByHunter && !wolfTieBlockedByLover){ G.winner='wolf'; return true; }
+  // ตอนเข้ากลางคืน โหวตของวันนั้นใช้ไปแล้ว — ถ้าหมาป่าฆ่าคืนนี้แล้วเหลือเสมอ/มากกว่า
+  // และไม่มีใครหยุดหรือเอาคืนได้ ก็ไม่ต้องเล่นคืนนั้นเปล่าๆ
+  if(G._nightEntryCheck && killerWolves>0 && cultN===0 && vampN===0 && skN===0
+     && !wolfTieBlockedByHunter && !wolfTieBlockedByLover){
+    const kills=Math.max(1,G.wolfKillCount||1);
+    const SAVERS=['bodyguard','hunter','toughguy','beggar','deceased'];
+    const stoppable=oppIdx.some(i=>{
+      if(SAVERS.includes(effRole(i))) return true;
+      if(S.players[i].role==='drunk' && !(G.nightNo>=3 && G.drunkTrueRole)) return true;
+      if(S.players[i].role==='doppelganger' && !G.doppleAcquired) return true;
+      if((G.loverPairs||[]).some(pr=>pr.includes(i)&&pr.some(j=>j!==i&&G.alive[j]&&teamOf(j)==='wolf'))) return true;
+      return false;
+    });
+    if(!stoppable && wolfN >= (N-wolfN)-kills){ G.winner='wolf'; return true; }
+  }
   if(killerWolves===0 && skN===0 && cultN===0 && vampN===0){ G.winner='village'; return true; }
   return false;
 }
@@ -2301,6 +2367,7 @@ function enterDay(){
 }
 function enterNight(){
   stopTimer(); ACT=[];
+  G.timerBig=false; releaseWakeLock();
   G.nightNo++;
   if(!G.drunkRevealed && G.nightNo>=3 && hasRole('drunk')){
     G.drunkRevealed=true;
@@ -2319,7 +2386,9 @@ function enterNight(){
     const _pcg=G.pendingCupidGrant; G.pendingCupidGrant=null;
     if(G.alive[_pcg]){ G.cupidPick=[]; G._cupidResumeMode='nightBegin'; resetPhaseTransitionVisuals(); G.phase='cupid'; render(); return; }
   }
+  G._nightEntryCheck=true;
   G.phase=checkWin()?'over':'night';
+  G._nightEntryCheck=false;
   if(G.phase==='over'){ resetPhaseTransitionVisuals(); playWinSound(); render(); return; }
   playPhaseTransition('night',render);
 }
@@ -2401,7 +2470,7 @@ function resolveNight(){          // 🌅 เช้าแล้ว
   G.cultRecruit=null;
   // แวมไพร์กัด (เงียบ ไม่ประกาศ) — ตายตอนหมดเวลาโหวตกลางวันถ้าไม่ได้รับการป้องกันจากบอดี้การ์ดคืนนี้
   if(G.vampireBite!=null && G.alive[G.vampireBite] && G.vampireBite!==G.protectThis){ G.vampireVictim=G.vampireBite; }
-  else if(G.vampireBite!=null && G.alive[G.vampireBite] && G.vampireBite===G.protectThis){ logEvent('actVampireBlocked',{actor:roleLabel(roleById('vampire')),target:S.players[G.vampireBite].name}); }
+  else if(G.vampireBite!=null && G.alive[G.vampireBite] && G.vampireBite===G.protectThis){ logEvent('actVampireBlocked',{actor:actorTag('vampire'),target:S.players[G.vampireBite].name}); }
   G.vampireBite=null;
   killChain(victims);
   const _hasDeath=G.deaths&&G.deaths.length>0;
@@ -2569,6 +2638,16 @@ function resumeAfterCupid(){
   }
   enterNight();
 }
+// ชื่อผู้เล่น (บทบาท) สำหรับหน้าประวัติ — เอาคนที่ยังอยู่ก่อน แล้วค่อยถอยไปหาคนที่ตายแล้ว (เช่น นายพรานที่ยิงตอนตาย)
+function actorTag(roleId){
+  const r=roleById(roleId);
+  const short=r?(S.lang==='en'?r.en:r.th):roleId;
+  if(!G||!S.players||!S.players.length) return short;
+  let i=S.players.findIndex((p,j)=>G.alive&&G.alive[j]&&effRole(j)===roleId);
+  if(i<0) i=S.players.findIndex((p,j)=>effRole(j)===roleId);
+  if(i<0) i=S.players.findIndex(p=>p.role===roleId);
+  return i>=0?(S.players[i].name+' ('+short+')'):short;
+}
 function logEvent(key, vars){
   G.history.push({night:G.nightNo, day:G.dayNo, key, vars});
 }
@@ -2591,43 +2670,43 @@ function nightTap(i){
   } else if(t==='protect'){
     if(i===G.protectPrev) return;
     G.protectThis=(G.protectThis===i)?null:i;
-    if(G.protectThis===i) logEvent('actProtected',{actor:roleLabel(roleById('bodyguard')),target:S.players[i].name});
+    if(G.protectThis===i) logEvent('actProtected',{actor:actorTag('bodyguard'),target:S.players[i].name});
   } else if(t==='silence'){
     if(i===G.silencedPrev){ G.check={info:true,label:T('chkSilenceRepeat')}; render(); return; }
     G.silenced=(G.silenced===i)?null:i;
-    if(G.silenced===i){ playSound('spellcaster'); logEvent('actSilenced',{actor:roleLabel(roleById('spellcaster')),target:S.players[i].name}); }
+    if(G.silenced===i){ playSound('spellcaster'); logEvent('actSilenced',{actor:actorTag('spellcaster'),target:S.players[i].name}); }
   } else if(t==='alphaConvert'){
     if(teamOf(i)==='wolf'){ G.check={info:true,label:T('chkAlphaWolfOnly')}; render(); return; }
     G.alphaConvert=(G.alphaConvert===i)?null:i;
-    if(G.alphaConvert===i) logEvent('actConverted',{actor:roleLabel(roleById('alphawolf')),target:S.players[i].name});
+    if(G.alphaConvert===i) logEvent('actConverted',{actor:actorTag('alphawolf'),target:S.players[i].name});
   } else if(t==='skKill'){
     if(effRole(i)==='serialkiller'){ G.check={info:true,label:T('chkSkSelfKill')}; render(); return; }
     G.skTarget=(G.skTarget===i)?null:i;
-    if(G.skTarget===i){ logEvent('actKilled',{actor:roleLabel(roleById('serialkiller')),target:S.players[i].name,isSK:true}); playSound('skSelect'); }
+    if(G.skTarget===i){ logEvent('actKilled',{actor:actorTag('serialkiller'),target:S.players[i].name,isSK:true}); playSound('skSelect'); }
   } else if(t==='lonewolfKill'){
     if(G.loneWolfInfectedNext){ G.check={info:true,label:T('helpLoneWolfPoisoned')}; render(); return; }
     const lwIdx=S.players.findIndex((p,j)=>G.alive[j]&&p.role==='lonewolf');
     if(i===lwIdx){G.check={info:true,label:T('chkLoneWolfSelf')};render();return;}
     G.loneWolfTarget=G.loneWolfTarget===i?null:i;
-    if(G.loneWolfTarget===i) logEvent('actKilled',{actor:roleLabel(roleById('lonewolf')),target:S.players[i].name});
+    if(G.loneWolfTarget===i) logEvent('actKilled',{actor:actorTag('lonewolf'),target:S.players[i].name});
     G.check=null;render();return;
   } else if(t==='cultRecruit'){
     if(G.cult.includes(i)){ G.check={info:true,label:T('chkAlreadyInCult')}; render(); return; }
     G.cultRecruit=(G.cultRecruit===i)?null:i;
-    if(G.cultRecruit===i){ logEvent('actRecruited',{actor:roleLabel(roleById('cultleader')),target:S.players[i].name}); playSound('cultSelect'); }
+    if(G.cultRecruit===i){ logEvent('actRecruited',{actor:actorTag('cultleader'),target:S.players[i].name}); playSound('cultSelect'); }
   } else if(t==='vampireBite'){
     const vIdx=S.players.findIndex((p,j)=>G.alive[j]&&effRole(j)==='vampire');
     if(i===vIdx){ G.check={info:true,label:T('chkAlreadyVampire')}; render(); return; }
     G.vampireBite=(G.vampireBite===i)?null:i;
-    if(G.vampireBite===i){ logEvent('actBit',{actor:roleLabel(roleById('vampire')),target:S.players[i].name}); playSound('vampireSelect'); }
+    if(G.vampireBite===i){ logEvent('actBit',{actor:actorTag('vampire'),target:S.players[i].name}); playSound('vampireSelect'); }
   } else if(t==='shapeShift'){
     if(effRole(i)==='shapeshifter'){ G.check={info:true,label:T('chkShapeshiftSelf')}; render(); return; }
     G.shapeTarget=(G.shapeTarget===i)?null:i;
-    if(G.shapeTarget===i){ logEvent('actShapeshifted',{actor:roleLabel(roleById('shapeshifter')),target:S.players[i].name}); playSound('transform'); }
+    if(G.shapeTarget===i){ logEvent('actShapeshifted',{actor:actorTag('shapeshifter'),target:S.players[i].name}); playSound('transform'); }
   } else if(t==='dopplePick'){
     if(roleOf(i)==='doppelganger'){ G.check={info:true,label:T('chkDoppleSelf')}; render(); return; }
     G.doppleTarget=(G.doppleTarget===i)?null:i;
-    if(G.doppleTarget===i) logEvent('actMarked',{actor:roleLabel(roleById('doppelganger')),target:S.players[i].name,role:roleLabel(roleById(effRole(i)))});
+    if(G.doppleTarget===i) logEvent('actMarked',{actor:actorTag('doppelganger'),target:S.players[i].name,role:roleLabel(roleById(effRole(i)))});
   } else if(t==='seerCheck'){
     if(i===actingSeerIdx()){ G.check={info:true,label:T('chkSeerSelf')}; render(); return; }
     if(G.seerUsed){ G.check={info:true,label:T('chkSeerUsedNow')}; }
@@ -2640,7 +2719,7 @@ function nightTap(i){
       if(!G.seerChecked.includes(i)) G.seerChecked.push(i);
       G.seerUsed=true;
       playSound('seerCheck');
-      logEvent('actSeerChecked',{target:S.players[i].name});
+      logEvent('actSeerChecked',{actor:actorTag('seer'),target:S.players[i].name});
     }
   } else if(t==='sorcCheck'){
     if(teamOf(i)==='wolf'){ G.check={info:true,label:T('chkSorcWolfOnly')}; render(); return; }
@@ -2653,7 +2732,7 @@ function nightTap(i){
       if(green&&!G.sorcFoundSeer.includes(i)) G.sorcFoundSeer.push(i); // จำไว้ว่าคนนี้คือ Seer ตัวจริง เพื่อเปลี่ยน Badge เป็นลูกแก้ว
       G.sorcUsed=true;
       playSound('sorcCheck');
-      logEvent('actSorcChecked',{target:S.players[i].name});
+      logEvent('actSorcChecked',{actor:actorTag('sorcerer'),target:S.players[i].name});
     }
   }
   actCommit(b);
@@ -2683,7 +2762,7 @@ function hunterPick(i){
     G._hunterAnimBusy=false;
     const _shooterName=S.players[G.hunterQueue[0]].name;
     G.hunterQueue.shift();
-    logEvent('actHunterShot',{actor:roleLabel(roleById('hunter')),target:S.players[i].name});
+    logEvent('actHunterShot',{actor:actorTag('hunter'),target:S.players[i].name});
     if(G.banner&&Array.isArray(G.banner.hunterShots)) G.banner.hunterShots.push({shooter:_shooterName,target:S.players[i].name});
     killChain([i]);
     finishResolution();
@@ -2887,7 +2966,7 @@ function ppApplyTool(tool,i){
       if(!G.seerChecked.includes(i)) G.seerChecked.push(i);
       G.seerUsed=true;
       playSound('seerCheck');
-      logEvent('actSeerChecked',{target:S.players[i].name});
+      logEvent('actSeerChecked',{actor:actorTag('seer'),target:S.players[i].name});
     }
   } else if(tool==='sorcCheck'){
     if(teamOf(i)==='wolf'){ G.check={info:true,label:T('chkSorcWolfOnly')}; ok=false; }
@@ -2900,37 +2979,37 @@ function ppApplyTool(tool,i){
       if(green&&!G.sorcFoundSeer.includes(i)) G.sorcFoundSeer.push(i); // จำไว้ว่าคนนี้คือ Seer ตัวจริง เพื่อเปลี่ยน Badge เป็นลูกแก้ว
       G.sorcUsed=true;
       playSound('sorcCheck');
-      logEvent('actSorcChecked',{target:S.players[i].name});
+      logEvent('actSorcChecked',{actor:actorTag('sorcerer'),target:S.players[i].name});
     }
   } else if(tool==='protect'){
     if(i===G.protectPrev){ ok=false; }
-    else{ G.protectThis=i; logEvent('actProtected',{actor:roleLabel(roleById('bodyguard')),target:S.players[i].name}); }
+    else{ G.protectThis=i; logEvent('actProtected',{actor:actorTag('bodyguard'),target:S.players[i].name}); }
   } else if(tool==='silence'){
     if(i===G.silencedPrev){ G.check={info:true,label:T('chkSilenceRepeat')}; ok=false; }
-    else{ G.silenced=i; playSound('spellcaster'); logEvent('actSilenced',{actor:roleLabel(roleById('spellcaster')),target:S.players[i].name}); }
+    else{ G.silenced=i; playSound('spellcaster'); logEvent('actSilenced',{actor:actorTag('spellcaster'),target:S.players[i].name}); }
   } else if(tool==='alphaConvert'){
     if(teamOf(i)==='wolf'){ G.check={info:true,label:T('chkAlphaWolfOnly')}; ok=false; }
-    else{ G.alphaConvert=i; logEvent('actConverted',{actor:roleLabel(roleById('alphawolf')),target:S.players[i].name}); }
+    else{ G.alphaConvert=i; logEvent('actConverted',{actor:actorTag('alphawolf'),target:S.players[i].name}); }
   } else if(tool==='skKill'){
     if(effRole(i)==='serialkiller'){ G.check={info:true,label:T('chkSkSelfKill')}; ok=false; }
-    else{ G.skTarget=i; logEvent('actKilled',{actor:roleLabel(roleById('serialkiller')),target:S.players[i].name,isSK:true}); playSound('skSelect'); }
+    else{ G.skTarget=i; logEvent('actKilled',{actor:actorTag('serialkiller'),target:S.players[i].name,isSK:true}); playSound('skSelect'); }
   } else if(tool==='lonewolfKill'){
     const lwIdx=S.players.findIndex((p,j)=>G.alive[j]&&p.role==='lonewolf');
     if(i===lwIdx){ G.check={info:true,label:T('chkLoneWolfSelf')}; ok=false; }
-    else{ G.loneWolfTarget=i; logEvent('actKilled',{actor:roleLabel(roleById('lonewolf')),target:S.players[i].name}); }
+    else{ G.loneWolfTarget=i; logEvent('actKilled',{actor:actorTag('lonewolf'),target:S.players[i].name}); }
   } else if(tool==='cultRecruit'){
     if(G.cult.includes(i)){ G.check={info:true,label:T('chkAlreadyInCult')}; ok=false; }
-    else{ G.cultRecruit=i; logEvent('actRecruited',{actor:roleLabel(roleById('cultleader')),target:S.players[i].name}); playSound('cultSelect'); }
+    else{ G.cultRecruit=i; logEvent('actRecruited',{actor:actorTag('cultleader'),target:S.players[i].name}); playSound('cultSelect'); }
   } else if(tool==='vampireBite'){
     const vIdx=S.players.findIndex((p,j)=>G.alive[j]&&effRole(j)==='vampire');
     if(i===vIdx){ G.check={info:true,label:T('chkAlreadyVampire')}; ok=false; }
-    else{ G.vampireBite=i; logEvent('actBit',{actor:roleLabel(roleById('vampire')),target:S.players[i].name}); playSound('vampireSelect'); }
+    else{ G.vampireBite=i; logEvent('actBit',{actor:actorTag('vampire'),target:S.players[i].name}); playSound('vampireSelect'); }
   } else if(tool==='shapeShift'){
     if(effRole(i)==='shapeshifter'){ G.check={info:true,label:T('chkShapeshiftSelf')}; ok=false; }
-    else{ G.shapeTarget=i; logEvent('actShapeshifted',{actor:roleLabel(roleById('shapeshifter')),target:S.players[i].name}); playSound('transform'); }
+    else{ G.shapeTarget=i; logEvent('actShapeshifted',{actor:actorTag('shapeshifter'),target:S.players[i].name}); playSound('transform'); }
   } else if(tool==='dopplePick'){
     if(roleOf(i)==='doppelganger'){ G.check={info:true,label:T('chkDoppleSelf')}; ok=false; }
-    else{ G.doppleTarget=i; logEvent('actMarked',{actor:roleLabel(roleById('doppelganger')),target:S.players[i].name,role:roleLabel(roleById(effRole(i)))}); }
+    else{ G.doppleTarget=i; logEvent('actMarked',{actor:actorTag('doppelganger'),target:S.players[i].name,role:roleLabel(roleById(effRole(i)))}); }
   }
   actCommit(b);
   return ok;
@@ -3769,7 +3848,7 @@ function viewGame(){
         <button class="btn block" id="gExit2">${T('backToSummaryBtn')}</button>`;
     }
   }
-  return top+body;
+  return top+body+viewTimerFull();
 }
 /* ================================================================= */
 
@@ -4840,6 +4919,10 @@ function bindGame(){
   document.querySelectorAll('[data-idadd]').forEach(el=>el.onclick=()=>idAdd(+el.dataset.idadd));
   document.querySelectorAll('[data-idrem]').forEach(el=>el.onclick=()=>idRem(+el.dataset.idrem));
   document.querySelectorAll('[data-idfill]').forEach(el=>el.onclick=()=>idFill(el.dataset.idfill));
+  const dt=$('daytimer');
+  if(dt) dt.onclick=()=>{ G.timerBig=true; haptic('light'); acquireWakeLock(); render(); };
+  const tfe=$('tfull');
+  if(tfe) tfe.onclick=()=>{ G.timerBig=false; releaseWakeLock(); haptic('light'); render(); };
   const map={gExit:exitGame,gExit2:exitGame,
     idPickDone:()=>{G.idPick=null;render();}, idDone:identifyDone,
     gSnd:()=>{
