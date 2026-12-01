@@ -696,7 +696,7 @@
 <div id="fade-overlay"></div>
 <div id="sunrise-overlay"><div class="duskDarken"></div><div class="duskFog"></div><div class="sunriseGlow"></div><div class="sunDisc"></div><div class="dayCloud dc1"></div><div class="dayCloud dc2"></div><div class="sunRay sunRay1"></div><div class="sunRay sunRay2"></div><div class="bird b1"></div><div class="bird b2"></div><div class="dayMote dm1"></div><div class="dayMote dm2"></div><div class="dayMote dm3"></div><div class="transLabel"></div></div>
 <div id="night-overlay"><div class="duskClouds dc1"></div><div class="duskClouds dc2"></div><div class="moonGlow"></div><div class="bat bt1"></div><div class="bat bt2"></div><div class="nightFog"></div><div class="transLabel"></div></div>
-<div id="verbadge">v3.26.1</div>
+<div id="verbadge">v3.26.2</div>
 
 <script>
 const ROLES = [
@@ -1315,7 +1315,7 @@ th:{
   idDoneBtn:'🎮 เข้าสู่เกม', idDoneWait:'ยังระบุไม่ครบ',
   idPickFor:'เลือกชื่อสำหรับ', idClose:'เสร็จ', idUnknownRole:'ยังไม่ระบุ',
   cardDayNoVote:'คืนระบุตัวผ่านไป — วันนี้คุยกันได้ แต่ยังโหวตไม่ได้',
-  cardToNightBtn:'🌙 เข้าสู่คืน', tapToClose:'แตะที่ใดก็ได้เพื่อปิด', sndToggle:'เปิด/ปิดเสียงทั้งหมด',
+  cardToNightBtn:'🌙 เข้าสู่คืน', wolfPackMany:'ฝูงหมาป่า', tapToClose:'แตะที่ใดก็ได้เพื่อปิด', sndToggle:'เปิด/ปิดเสียงทั้งหมด',
   modHasModTooltip:'ผู้ดำเนินเกมถือโทรศัพท์ ดำเนินเกมตามปกติ',
   modNoModTooltip:'ส่งโทรศัพท์ให้ผู้เล่นทีละคนตอนกลางคืน ทุกคนได้เล่น ไม่มีใครต้องเสียสละ',
   modChooseBtn:'เลือกเอง', modChooseTooltip:'เลือกผู้เล่นที่จะเป็นผู้ดำเนินเกมด้วยตัวเอง',
@@ -1608,7 +1608,7 @@ en:{
   idDoneBtn:'🎮 Enter the game', idDoneWait:'Not all identified yet',
   idPickFor:'Pick names for', idClose:'Done', idUnknownRole:'Not identified yet',
   cardDayNoVote:'The identify night is over — talk it out today, but no voting yet',
-  cardToNightBtn:'🌙 Go to night', tapToClose:'Tap anywhere to close', sndToggle:'Mute / unmute everything',
+  cardToNightBtn:'🌙 Go to night', wolfPackMany:'The werewolf pack', tapToClose:'Tap anywhere to close', sndToggle:'Mute / unmute everything',
   modHasModTooltip:'One player manages the game as usual.',
   modNoModTooltip:'Phone passes to each player at night. Everyone plays — no moderator needed.',
   modChooseBtn:'Choose Yourself', modChooseTooltip:'Pick which player you want to be the Moderator.',
@@ -2644,17 +2644,15 @@ function resumeAfterCupid(){
 function wolfPackTag(){
   const base=roleById('werewolf');
   const short=base?(S.lang==='en'?base.en:base.th):'';
-  const PACK=['werewolf','alphawolf','shapeshifter','wolfcub'];
+  const PACK=['werewolf','alphawolf','shapeshifter'];   // ลูกหมาป่าไม่ได้เป็นคนลงมือฆ่า จึงไม่ขึ้นชื่อ
   const names=[];
   if(G&&G.alive&&S.players) S.players.forEach((p,i)=>{
     if(!G.alive[i]) return;
     if(PACK.indexOf(effRole(i))>=0 || (G.wolfConverts&&G.wolfConverts.indexOf(i)>=0)) names.push(p.name);
   });
   if(!names.length) return short;
-  const joined=(names.length===2)
-    ? names[0]+(S.lang==='en'?' and ':' และ ')+names[1]
-    : names.join(', ');
-  return short+' ('+joined+')';
+  if(names.length>=4) return T('wolfPackMany');   // เยอะเกินไป — เรียกรวมว่าฝูง
+  return short+' ('+names.join(', ')+')';
 }
 function actorTag(roleId){
   const r=roleById(roleId);
