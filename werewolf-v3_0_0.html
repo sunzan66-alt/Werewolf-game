@@ -233,6 +233,31 @@
   .recmode .tchip{min-width:auto;flex:1 1 40%;font-size:12px;padding:8px 6px}
   .tchip.rec-soon{opacity:.45;cursor:default}
   .rec-preview{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+  .st-title{font-size:19px;font-weight:800;color:var(--ink);margin:14px 0 10px;text-align:center}
+  .st-title .st-sub{font-size:13px;font-weight:600;color:var(--muted)}
+  .st-tabs{justify-content:center;flex-wrap:nowrap}
+  .st-tabs .tchip{flex:1;min-width:0;padding-left:6px;padding-right:6px}
+  .st-empty{color:var(--muted);font-size:13.5px;text-align:center;line-height:1.7;margin:6px 0}
+  .st-rows{display:flex;flex-direction:column;gap:6px}
+  .st-row{display:flex;align-items:center;gap:8px;background:rgba(10,14,38,.5);border:1px solid var(--line);border-radius:10px;padding:9px 11px;font-size:13px}
+  .st-row.tap{cursor:pointer}
+  .st-row.tap:active{background:rgba(224,184,74,.12)}
+  .st-no{flex:0 0 20px;font-weight:800;color:var(--muted);font-size:12px;text-align:center}
+  .st-ic{flex:0 0 auto;font-size:15px}
+  .st-nm{flex:1;min-width:0;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .st-main{flex:0 0 auto;font-weight:700;color:#f0d486;font-size:12.5px}
+  .st-sub2{flex:0 0 auto;color:var(--muted);font-size:11.5px;text-align:right}
+  .st-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+  .st-headic{font-size:30px}
+  .st-headnm{font-size:17px;font-weight:800;color:var(--ink)}
+  .st-headsub{font-size:12.5px;color:var(--muted);margin-top:2px}
+  .st-chips{display:flex;flex-wrap:wrap;gap:7px}
+  .st-chip{font-size:11.5px;font-weight:700;color:var(--muted);background:rgba(10,14,38,.5);border:1px solid var(--line);border-radius:999px;padding:5px 10px}
+  .st-detail{display:flex;flex-direction:column;gap:5px;padding:8px 10px 10px;background:rgba(10,14,38,.35);border:1px solid var(--line);border-top:none;border-radius:0 0 10px 10px;margin-top:-6px}
+  .st-prow{display:flex;align-items:center;gap:8px;font-size:12.5px;padding:4px 2px}
+  .st-prow.win .st-nm{color:#f0d486}
+  .st-win{flex:0 0 auto;font-size:12px}
+  .st-del{margin-top:8px}
   .preset-list{display:flex;flex-direction:column;gap:7px;margin-bottom:10px}
   .preset-row{display:flex;align-items:center;gap:8px;background:rgba(10,14,38,.5);border:1px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer}
   .preset-row.on{border-color:rgba(224,184,74,.65);background:rgba(224,184,74,.12)}
@@ -705,11 +730,7 @@
 <div id="fade-overlay"></div>
 <div id="sunrise-overlay"><div class="duskDarken"></div><div class="duskFog"></div><div class="sunriseGlow"></div><div class="sunDisc"></div><div class="dayCloud dc1"></div><div class="dayCloud dc2"></div><div class="sunRay sunRay1"></div><div class="sunRay sunRay2"></div><div class="bird b1"></div><div class="bird b2"></div><div class="dayMote dm1"></div><div class="dayMote dm2"></div><div class="dayMote dm3"></div><div class="transLabel"></div></div>
 <div id="night-overlay"><div class="duskClouds dc1"></div><div class="duskClouds dc2"></div><div class="moonGlow"></div><div class="bat bt1"></div><div class="bat bt2"></div><div class="nightFog"></div><div class="transLabel"></div></div>
-<<<<<<< HEAD
-<div id="verbadge">v3.27.1</div>
-=======
-<div id="verbadge">v3.27.0</div>
->>>>>>> aa90e6fa71504901d9e923105dc01a0cca34b9a8
+<div id="verbadge">v3.28.0</div>
 
 <script>
 const ROLES = [
@@ -1015,6 +1036,7 @@ let S={
   modUnlocked:false,
   recMode:'casual',
   customId:null,         // id ชุดกำหนดเองที่เลือกอยู่
+  statsTab:'rank', statsPlayer:null, statsRole:null, statsGame:null, statsMerge:null, _statsBack:null,
   savingGroup:false,
 };
 S.counts.werewolf=1; S.counts.villager=0;
@@ -1180,7 +1202,22 @@ th:{
 
   // ===== REC_MODES (เพิ่ม EN ให้ปุ่มโหมด) =====
   recBeginner:'😊 มือใหม่', recCasual:'🎲 คลาสสิก', recAdvanced:'🔥 ขั้นสูง', recChaos:'🌀 ปั่นป่วน',
-  recCustom:'⭐ กำหนดเอง', presetName:'ชุด {n} คน', savePresetBtn:'⭐ บันทึกชุดนี้เป็นชุดของฉัน', savedPresetBtn:'⭐ บันทึกแล้ว — แตะเพื่อลบ',
+  recCustom:'⭐ กำหนดเอง',
+  statsTitle:'สถิติผู้เล่น', statsGamesN:'{n} เกม', statsGames1:'{n} เกม',
+  statsEmpty:'ยังไม่มีเกมที่บันทึกไว้ — เล่นจบสักเกมแล้วกลับมาดูใหม่',
+  statsTabRank:'\ud83c\udfc6 อันดับ', statsTabPlayers:'\ud83d\udc64 ผู้เล่น', statsTabGames:'\ud83d\udcdc เกม',
+  statsTopWins:'ชนะเยอะสุด', statsTopPlayed:'เล่นเยอะสุด',
+  statsTopWolf:'หมาป่าตัวเก่ง', statsTopVillage:'ชาวบ้านตัวเก่ง',
+  statsTopFirstOut:'ตายคืนแรกบ่อยสุด', statsRoles:'ตัวละคร',
+  statsWins:'ชนะ', statsGamesShort:'เกม', statsTimes:'ครั้ง', statsWinPct:'ชนะ', statsDealt:'แจกไป',
+  statsSurvived:'รอดจนจบ', statsVotedOut:'โดนโหวตออก', statsFirstOut:'ตายคืนแรก',
+  statsByFaction:'แยกตามฝ่าย', statsByRole:'แยกตามตัวละคร',
+  statsMergeBtn:'รวมกับชื่ออื่น', statsMergeTitle:'รวมชื่อเข้ากับ {name}',
+  statsMergeHint:'แตะชื่อที่เป็นคนเดียวกับ {name} — ประวัติทั้งหมดจะถูกรวมเข้าด้วยกัน (ย้อนกลับไม่ได้)',
+  statsPeople:'คน', statsNights:'คืน', statsDeleteGame:'ลบเกมนี้',
+  statsBackup:'สำรองข้อมูล', statsExport:'ส่งออกไฟล์', statsImport:'นำเข้าไฟล์',
+  statsBackupHint:'ข้อมูลเก็บไว้ในเครื่องนี้เท่านั้น — ล้างข้อมูลเบราว์เซอร์หรือเปลี่ยนเครื่องแล้วจะหาย ส่งออกเก็บไว้เป็นระยะ',
+  statsExportFail:'ส่งออกไม่สำเร็จ', statsImportFail:'ไฟล์ไม่ถูกต้อง', statsImportOk:'นำเข้าแล้ว {n} เกม', presetName:'ชุด {n} คน', savePresetBtn:'⭐ บันทึกชุดนี้เป็นชุดของฉัน', savedPresetBtn:'⭐ บันทึกแล้ว — แตะเพื่อลบ',
 
   // ===== viewSetup =====
   players:'👥 ผู้เล่น', playerPlaceholder:'พิมพ์ชื่อ… คั่นด้วยเครื่องหมายจุลภาค', add:'เพิ่ม',
@@ -1487,7 +1524,22 @@ en:{
   winWolfTeam:'Werewolves ≥ remaining players', winVillageTeam:'Eliminate all threats (werewolves/killers/cult)', winNone:'—',
 
   recBeginner:'😊 Beginner', recCasual:'🎲 Classic', recAdvanced:'🔥 Advanced', recChaos:'🌀 Chaos',
-  recCustom:'⭐ Custom', presetName:'{n}-player set', savePresetBtn:'⭐ Save as my set', savedPresetBtn:'⭐ Saved — tap to remove',
+  recCustom:'⭐ Custom',
+  statsTitle:'Player Stats', statsGamesN:'{n} games', statsGames1:'{n} game',
+  statsEmpty:'No games recorded yet — finish a game and come back.',
+  statsTabRank:'\ud83c\udfc6 Ranking', statsTabPlayers:'\ud83d\udc64 Players', statsTabGames:'\ud83d\udcdc Games',
+  statsTopWins:'Most wins', statsTopPlayed:'Most games',
+  statsTopWolf:'Best werewolf', statsTopVillage:'Best villager',
+  statsTopFirstOut:'First out most often', statsRoles:'Roles',
+  statsWins:'won', statsGamesShort:'games', statsTimes:'times', statsWinPct:'win', statsDealt:'dealt',
+  statsSurvived:'survived', statsVotedOut:'voted out', statsFirstOut:'out on night 1',
+  statsByFaction:'By faction', statsByRole:'By role',
+  statsMergeBtn:'Merge another name', statsMergeTitle:'Merge into {name}',
+  statsMergeHint:'Tap the name that is the same person as {name} — all their games will be merged. This cannot be undone.',
+  statsPeople:'players', statsNights:'nights', statsDeleteGame:'Delete this game',
+  statsBackup:'Backup', statsExport:'Export file', statsImport:'Import file',
+  statsBackupHint:'Stats live on this device only — clearing browser data or switching devices loses them. Export now and then.',
+  statsExportFail:'Export failed', statsImportFail:'Invalid file', statsImportOk:'Imported {n} games', presetName:'{n}-player set', savePresetBtn:'⭐ Save as my set', savedPresetBtn:'⭐ Saved — tap to remove',
 
   players:'👥 Players', playerPlaceholder:'Enter names… Separate with commas.', add:'Add',
   noPlayersYet:'No players yet — add at least 3', rolesInGame:'Roles in Game',
@@ -1719,6 +1771,140 @@ function customSetup(n){
   const p=list.find(x=>x.id===S.customId)||list[list.length-1];
   const c={}; for(const k in p.counts){ if(p.counts[k]>0) c[k]=p.counts[k]; }
   return c;
+}
+// ===== ประวัติเกม & สถิติผู้เล่น (v3.28.0) =====
+function loadGames(){
+  try{const a=JSON.parse(localStorage.getItem('ww_games')||'[]');return Array.isArray(a)?a:[];}
+  catch(e){return [];}
+}
+function saveGames(a){
+  try{localStorage.setItem('ww_games',JSON.stringify(a.slice(-500)));return true;}catch(e){return false;}
+}
+const pkey=n=>String(n||'').trim().toLowerCase();
+const pct=(w,g)=>g?Math.round(w*100/g):0;
+const rname=id=>{const r=roleById(id); return r?(S.lang==='en'?r.en:r.th):String(id||'');};
+const remj=id=>{const r=roleById(id); return r?r.emj:'\u2754';};
+// ฝ่ายสำหรับสถิติ: หมู่บ้าน / หมาป่า / ฝ่ายเป็นกลางแยกเป็นรายตัวละคร (แวมไพร์ ยาจก ...)
+function statFaction(endRole,team){
+  if(team==='wolf') return 'wolf';
+  if(team==='village') return 'village';
+  return endRole;
+}
+// บันทึกผลเกม — เรียกจาก playWinSound() ซึ่งถูกเรียกทุกครั้งที่ G.phase กลายเป็น 'over'
+function recordGameResult(){
+  if(!G||G._saved||!G.winner) return;
+  G._saved=true;
+  const cultOn=S.players.some((p,i)=>G.alive[i]&&effRole(i)==='cultleader');
+  const rec={id:Date.now(),mode:S.cardMode?'card':(S.noMod?'nomod':'mod'),
+    winner:G.winner,nights:G.nightNo||0,days:G.dayNo||0,players:[]};
+  S.players.forEach((p,i)=>{
+    if(!p.role||p.role==='moderator') return;
+    const endRole=effRole(i), team=teamOf(i);
+    const inCult=!!(cultOn&&G.cult&&G.cult.indexOf(i)>=0);
+    let won=false;
+    if(G.winner==='village') won=team==='village'&&!inCult;
+    else if(G.winner==='wolf') won=team==='wolf'&&!inCult;
+    else if(G.winner==='vampire') won=endRole==='vampire';
+    else if(G.winner==='sk') won=endRole==='serialkiller';
+    else if(G.winner==='cult') won=inCult||endRole==='cultleader';
+    else if(G.winner==='beggar') won=p.role==='beggar';
+    const d=(G.deathLog||[]).filter(x=>x.idx===i)[0];
+    rec.players.push({name:p.name,role:p.role,endRole:endRole,
+      fac:inCult?'cultleader':statFaction(endRole,team),
+      won:won,alive:!!G.alive[i],
+      lover:!!(G.loverPairs||[]).some(pr=>pr.indexOf(i)>=0),
+      dn:d?d.night:null,dp:d?d.phase:null});
+  });
+  if(rec.players.length<3) return;     // ข้อมูลไม่ครบ ไม่บันทึก
+  const all=loadGames(); all.push(rec); saveGames(all);
+}
+function deleteGame(id){
+  saveGames(loadGames().filter(g=>g.id!==id));
+  if(S.statsGame===id) S.statsGame=null;
+  haptic('light'); playSound('removeRole'); render();
+}
+// รวมชื่อ: เขียนทับชื่อเดิมในทุกเกมที่บันทึกไว้
+function mergePlayerNames(fromKey,toName){
+  const all=loadGames();
+  all.forEach(g=>(g.players||[]).forEach(e=>{ if(pkey(e.name)===fromKey) e.name=toName; }));
+  saveGames(all);
+}
+function buildStats(){
+  const games=loadGames(), P={}, R={};
+  games.forEach(g=>{
+    (g.players||[]).forEach(e=>{
+      const k=pkey(e.name); if(!k) return;
+      const p=P[k]||(P[k]={key:k,name:e.name,games:0,wins:0,alive:0,voted:0,d1:0,fac:{},role:{}});
+      p.name=e.name; p.games++; if(e.won)p.wins++;
+      if(e.alive)p.alive++;
+      if(e.dn!=null&&e.dp==='day')p.voted++;
+      if(e.dn===1&&e.dp!=='day')p.d1++;
+      const f=p.fac[e.fac]||(p.fac[e.fac]={g:0,w:0}); f.g++; if(e.won)f.w++;
+      const ro=p.role[e.role]||(p.role[e.role]={g:0,w:0}); ro.g++; if(e.won)ro.w++;
+      const rr=R[e.role]||(R[e.role]={id:e.role,g:0,w:0,by:{}});
+      rr.g++; if(e.won)rr.w++;
+      const b=rr.by[k]||(rr.by[k]={key:k,name:e.name,g:0,w:0}); b.name=e.name; b.g++; if(e.won)b.w++;
+    });
+  });
+  return {games:games,P:P,R:R};
+}
+const statsList=o=>Object.keys(o).map(k=>o[k]);
+// อันดับ: จำนวนเกมที่ชนะก่อน เท่ากันค่อยวัด % แล้วค่อยจำนวนเกม
+const rankBy=(w,g)=>(a,b)=>(b[w]-a[w])||(pct(b[w],b[g])-pct(a[w],a[g]))||(b[g]-a[g])||String(a.name).localeCompare(String(b.name));
+function facLabel(f){
+  if(f==='village') return '\ud83d\udee1\ufe0f '+T('village');
+  if(f==='wolf') return '\ud83d\udc3a '+T('wolf');
+  return remj(f)+' '+rname(f);
+}
+function winnerLabel(w){
+  const strip=x=>String(x).replace(/^\S+\s*/,'');
+  if(w==='extinct') return strip(T('winnerExtinctTitle'));
+  if(w==='wolf') return strip(T('winnerWolf'));
+  if(w==='cult') return strip(T('winnerCult'));
+  if(w==='sk') return strip(T('winnerSk'));
+  if(w==='vampire') return strip(T('winnerVampire'));
+  if(w==='beggar') return strip(T('winnerBeggar'));
+  return strip(T('winnerVillage'));
+}
+function winnerEmj(w){
+  return {village:'\ud83c\udfe0',wolf:'\ud83d\udc3a',vampire:'\ud83e\udddb',cult:'\ud83d\udc41\ufe0f',sk:'\ud83d\udd2a',beggar:'\ud83e\ude99',extinct:'\u2620\ufe0f'}[w]||'\ud83c\udfc6';
+}
+function gameDate(id){
+  try{ return new Date(id).toLocaleDateString(S.lang==='en'?'en-GB':'th-TH',{day:'numeric',month:'short'}); }
+  catch(e){ return ''; }
+}
+function exportGames(){
+  try{
+    const data=JSON.stringify({app:'village-of-secrets',v:1,at:Date.now(),games:loadGames()});
+    const blob=new Blob([data],{type:'application/json'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url; a.download='werewolf-stats-'+new Date().toISOString().slice(0,10)+'.json';
+    document.body.appendChild(a); a.click();
+    setTimeout(()=>{ try{URL.revokeObjectURL(url); a.remove();}catch(e){} },2000);
+    haptic('light');
+  }catch(e){ alert(T('statsExportFail')); }
+}
+function importGamesFile(file){
+  const fr=new FileReader();
+  fr.onload=()=>{
+    let add=[];
+    try{
+      const o=JSON.parse(String(fr.result));
+      add=Array.isArray(o)?o:((o&&Array.isArray(o.games))?o.games:[]);
+    }catch(e){ add=[]; }
+    if(!add.length){ alert(T('statsImportFail')); return; }
+    const cur=loadGames(), seen={};
+    cur.forEach(g=>{seen[g.id]=1;});
+    let n=0;
+    add.forEach(g=>{ if(g&&g.id&&!seen[g.id]&&Array.isArray(g.players)&&g.players.length){ cur.push(g); seen[g.id]=1; n++; } });
+    cur.sort((a,b)=>a.id-b.id);
+    saveGames(cur);
+    alert(T('statsImportOk',{n:n}));
+    render();
+  };
+  fr.onerror=()=>alert(T('statsImportFail'));
+  fr.readAsText(file);
 }
 function addGroupPlayers(idx){
   const g=loadGroups()[idx]; if(!g)return;
@@ -2345,6 +2531,7 @@ function seerSeesWolf(idx){
 }
 function playWinSound(){
   G.endedAt=Date.now();
+  recordGameResult();           // บันทึกผลเกมอัตโนมัติ (กันซ้ำด้วย G._saved)
   stopBGM(true);
   const onlyLW=S.players.some((p,i)=>G.alive[i]&&p.role==='lonewolf')&&
     !S.players.some((p,i)=>G.alive[i]&&['werewolf','wolfcub','alphawolf','shapeshifter'].includes(p.role));
@@ -3936,6 +4123,7 @@ function viewGame(){
         return `<div class="sumrow"><div class="emj">${iconHTML(r,30)}</div><div class="nm">${esc(p.name)} ${G.alive[i]?'':(effRole(i)==='beggar'?'🏆':'💀')}${isCultFollower?'👁️':''}</div><div class="rl">${roleHTML}</div></div>`;
       }).join('')}</div>
         <button class="btn block ghost" id="gHistoryBtn">${T('historyTitle')}</button>
+        <button class="btn block ghost" id="gStatsBtn">\ud83d\udcca ${T('statsTitle')}</button>
         <button class="btn block" id="gExit2">${T('backToSummaryBtn')}</button>`;
     }
   }
@@ -4400,6 +4588,7 @@ function viewMenu(){
     <div class="menu-content">
       <div class="menu-buttons">
         <button class="menu-btn primary" id="menuStart">${T('start')}</button>
+        ${loadGames().length?`<button class="menu-btn" id="menuStats" style="font-size:16px;padding:13px 14px">\ud83d\udcca ${T('statsTitle')}</button>`:''}
         <div class="menu-icon-row">
           <button class="menu-icon-btn" id="menuLang" style="font-size:15px;font-weight:800" title="${T('language')}">${S.lang==='th'?'EN':'TH'}</button>
           <button class="menu-icon-btn" id="menuSettings" title="${T('settings')}">⚙️</button>
@@ -4408,6 +4597,110 @@ function viewMenu(){
         </div>
       </div>
     </div>
+  </div>`;
+}
+function viewStats(){
+  const st=buildStats(), n=st.games.length, tab=S.statsTab||'rank';
+  let body='';
+  if(!n) body=`<div class="card"><p class="st-empty">${T('statsEmpty')}</p></div>`;
+  else if(S.statsRole) body=viewStatsRole(st);
+  else if(S.statsPlayer) body=viewStatsPlayer(st);
+  else if(tab==='players') body=viewStatsPlayers(st);
+  else if(tab==='games') body=viewStatsGames(st);
+  else body=viewStatsRank(st);
+  const tabs=(!n||S.statsRole||S.statsPlayer)?'':`<div class="recmode st-tabs">${
+    [['rank','statsTabRank'],['players','statsTabPlayers'],['games','statsTabGames']]
+      .map(m=>`<button class="tchip ${tab===m[0]?'on':''}" data-statstab="${m[0]}">${T(m[1])}</button>`).join('')}</div>`;
+  return `<div class="screen-pad">
+    <button class="exitbtn" id="statsBack" style="border-color:rgba(224,184,74,.5);color:#f0d486">\u2190 ${T('back')}</button>
+    <p class="st-title">\ud83d\udcca ${T('statsTitle')}${n?` <span class="st-sub">${T(n===1?'statsGames1':'statsGamesN',{n:n})}</span>`:''}</p>
+    ${tabs}${body}
+  </div>`;
+}
+function viewStatsRank(st){
+  const all=statsList(st.P);
+  const mk=(title,arr,main,sub)=>!arr.length?'':`<div class="card"><p class="section-label">${title}</p><div class="st-rows">${
+    arr.slice(0,10).map((p,i)=>`<div class="st-row tap" data-statsplayer="${p.key}"><span class="st-no">${i+1}</span><span class="st-nm">${esc(p.name)}</span><span class="st-main">${main(p)}</span><span class="st-sub2">${sub(p)}</span></div>`).join('')}</div></div>`;
+  const facTop=f=>all.filter(p=>p.fac[f]&&p.fac[f].g>0)
+    .map(p=>({key:p.key,name:p.name,wins:p.fac[f].w,games:p.fac[f].g}))
+    .sort(rankBy('wins','games'));
+  const WIN=p=>`${p.wins} ${T('statsWins')}`;
+  const SUB=p=>`${p.games} ${T('statsGamesShort')} \u00b7 ${pct(p.wins,p.games)}%`;
+  let html=mk('\ud83c\udfc6 '+T('statsTopWins'),all.slice().sort(rankBy('wins','games')),WIN,SUB);
+  html+=mk('\ud83c\udfae '+T('statsTopPlayed'),
+    all.slice().sort((a,b)=>(b.games-a.games)||(b.wins-a.wins)||String(a.name).localeCompare(String(b.name))),
+    p=>`${p.games} ${T('statsGamesShort')}`, p=>`${T('statsWins')} ${p.wins} \u00b7 ${pct(p.wins,p.games)}%`);
+  html+=mk('\ud83d\udc3a '+T('statsTopWolf'),facTop('wolf'),WIN,SUB);
+  html+=mk('\ud83d\udee1\ufe0f '+T('statsTopVillage'),facTop('village'),WIN,SUB);
+  html+=mk('\ud83d\udc80 '+T('statsTopFirstOut'),
+    all.filter(p=>p.d1>0).sort((a,b)=>(b.d1-a.d1)||(b.games-a.games)),
+    p=>`${p.d1} ${T('statsTimes')}`, p=>`${p.games} ${T('statsGamesShort')}`);
+  const roles=statsList(st.R).sort((a,b)=>(b.g-a.g)||(b.w-a.w));
+  html+=`<div class="card"><p class="section-label">\ud83c\udfad ${T('statsRoles')}</p><div class="st-rows">${
+    roles.map(r=>`<div class="st-row tap" data-statsrole="${r.id}"><span class="st-ic">${remj(r.id)}</span><span class="st-nm">${esc(rname(r.id))}</span><span class="st-main">${r.g} ${T('statsTimes')}</span><span class="st-sub2">${T('statsWinPct')} ${pct(r.w,r.g)}% \u203a</span></div>`).join('')}</div></div>`;
+  return html;
+}
+function viewStatsRole(st){
+  const r=st.R[S.statsRole];
+  if(!r) return `<div class="card"><p class="st-empty">${T('statsEmpty')}</p></div>`;
+  const by=statsList(r.by).sort((a,b)=>(b.g-a.g)||(b.w-a.w)||String(a.name).localeCompare(String(b.name)));
+  return `<div class="card">
+    <div class="st-head"><span class="st-headic">${remj(r.id)}</span><div><div class="st-headnm">${esc(rname(r.id))}</div>
+      <div class="st-headsub">${T('statsDealt')} ${r.g} ${T('statsTimes')} \u00b7 ${T('statsWinPct')} ${pct(r.w,r.g)}%</div></div></div>
+    <div class="st-rows">${by.map((b,i)=>`<div class="st-row tap" data-statsplayer="${b.key}"><span class="st-no">${i+1}</span><span class="st-nm">${esc(b.name)}</span><span class="st-main">${b.g} ${T('statsTimes')}</span><span class="st-sub2">${T('statsWins')} ${b.w} \u00b7 ${pct(b.w,b.g)}%</span></div>`).join('')}</div>
+  </div>
+  <button class="btn block ghost" id="statsRoleBack">\u2190 ${T('back')}</button>`;
+}
+function viewStatsPlayers(st){
+  const all=statsList(st.P).sort((a,b)=>(b.games-a.games)||(b.wins-a.wins)||String(a.name).localeCompare(String(b.name)));
+  return `<div class="card"><p class="section-label">${T('statsTabPlayers')} (${all.length})</p><div class="st-rows">${
+    all.map(p=>`<div class="st-row tap" data-statsplayer="${p.key}"><span class="st-nm">${esc(p.name)}</span><span class="st-main">${p.games} ${T('statsGamesShort')}</span><span class="st-sub2">${T('statsWins')} ${p.wins} \u00b7 ${pct(p.wins,p.games)}% \u203a</span></div>`).join('')}</div></div>`;
+}
+function viewStatsPlayer(st){
+  const p=st.P[S.statsPlayer];
+  if(!p) return `<div class="card"><p class="st-empty">${T('statsEmpty')}</p></div>`;
+  if(S.statsMerge===p.key){
+    const others=statsList(st.P).filter(x=>x.key!==p.key).sort((a,b)=>b.games-a.games);
+    return `<div class="card"><p class="section-label">\ud83d\udd17 ${T('statsMergeTitle',{name:esc(p.name)})}</p>
+      <p class="footnote" style="margin-bottom:10px">${T('statsMergeHint',{name:esc(p.name)})}</p>
+      <div class="st-rows">${others.map(o=>`<div class="st-row tap" data-statsmergefrom="${o.key}"><span class="st-nm">${esc(o.name)}</span><span class="st-sub2">${o.games} ${T('statsGamesShort')} \u203a</span></div>`).join('')||`<p class="footnote">\u2014</p>`}</div>
+      <button class="btn block ghost" id="statsMergeCancel">${T('cancel')}</button></div>`;
+  }
+  const ORD=['village','wolf'];
+  const facs=Object.keys(p.fac).sort((a,b)=>{
+    const ia=ORD.indexOf(a), ib=ORD.indexOf(b);
+    if(ia>=0||ib>=0) return (ia<0?9:ia)-(ib<0?9:ib);
+    return p.fac[b].g-p.fac[a].g;
+  });
+  const roles=Object.keys(p.role).sort((a,b)=>(p.role[b].g-p.role[a].g)||(p.role[b].w-p.role[a].w));
+  return `<div class="card">
+    <div class="st-head"><span class="st-headic">\ud83d\udc64</span><div><div class="st-headnm">${esc(p.name)}</div>
+      <div class="st-headsub">${p.games} ${T('statsGamesShort')} \u00b7 ${T('statsWins')} ${p.wins} \u00b7 ${pct(p.wins,p.games)}%</div></div></div>
+    <div class="st-chips"><span class="st-chip">${T('statsSurvived')} ${pct(p.alive,p.games)}%</span><span class="st-chip">${T('statsVotedOut')} ${p.voted}</span><span class="st-chip">${T('statsFirstOut')} ${p.d1}</span></div>
+  </div>
+  <div class="card"><p class="section-label">\u2694\ufe0f ${T('statsByFaction')}</p><div class="st-rows">${
+    facs.map(f=>`<div class="st-row"><span class="st-nm">${facLabel(f)}</span><span class="st-main">${p.fac[f].g} ${T('statsGamesShort')}</span><span class="st-sub2">${T('statsWins')} ${p.fac[f].w} \u00b7 ${pct(p.fac[f].w,p.fac[f].g)}%</span></div>`).join('')}</div></div>
+  <div class="card"><p class="section-label">\ud83c\udfad ${T('statsByRole')}</p><div class="st-rows">${
+    roles.map(id=>`<div class="st-row tap" data-statsrole="${id}"><span class="st-ic">${remj(id)}</span><span class="st-nm">${esc(rname(id))}</span><span class="st-main">${p.role[id].g} ${T('statsTimes')}</span><span class="st-sub2">${T('statsWins')} ${p.role[id].w} \u00b7 ${pct(p.role[id].w,p.role[id].g)}% \u203a</span></div>`).join('')}</div></div>
+  <button class="btn block ghost" id="statsMergeBtn">\ud83d\udd17 ${T('statsMergeBtn')}</button>
+  <button class="btn block ghost" id="statsPlayerBack">\u2190 ${T('back')}</button>`;
+}
+function viewStatsGames(st){
+  const gs=st.games.slice().sort((a,b)=>b.id-a.id);
+  const MODE={mod:'\ud83c\udf99\ufe0f',nomod:'\ud83d\udcf1',card:'\ud83c\udccf'};
+  return `<div class="card"><p class="section-label">${T('statsTabGames')} (${gs.length})</p><div class="st-rows">${
+    gs.map(g=>{
+      const open=S.statsGame===g.id;
+      const head=`<div class="st-row tap" data-statsgame="${g.id}"><span class="st-nm">${gameDate(g.id)} \u00b7 ${g.players.length} ${T('statsPeople')}</span><span class="st-main">${MODE[g.mode]||''} ${winnerEmj(g.winner)} ${esc(winnerLabel(g.winner))}</span><span class="st-sub2">${g.nights} ${T('statsNights')} ${open?'\u25be':'\u203a'}</span></div>`;
+      if(!open) return head;
+      const roster=g.players.slice().sort((a,b)=>(b.won?1:0)-(a.won?1:0)).map(e=>`<div class="st-prow ${e.won?'win':''}"><span class="st-ic">${remj(e.endRole||e.role)}</span><span class="st-nm">${esc(e.name)}${e.alive?'':' \ud83d\udc80'}${e.lover?' \ud83d\udc9e':''}</span><span class="st-sub2">${esc(rname(e.role))}${(e.endRole&&e.endRole!==e.role)?' \u2192 '+esc(rname(e.endRole)):''}</span><span class="st-win">${e.won?'\ud83c\udfc6':''}</span></div>`).join('');
+      return head+`<div class="st-detail">${roster}<button class="btn block ghost st-del" data-statsdel="${g.id}">\ud83d\uddd1 ${T('statsDeleteGame')}</button></div>`;
+    }).join('')}</div></div>
+  <div class="card"><p class="section-label">\ud83d\udcbe ${T('statsBackup')}</p>
+    <button class="btn block ghost" id="statsExport">\ud83d\udce4 ${T('statsExport')}</button>
+    <button class="btn block ghost" id="statsImport">\ud83d\udce5 ${T('statsImport')}</button>
+    <input type="file" id="statsFile" accept="application/json,.json" style="display:none">
+    <p class="footnote" style="margin-top:8px">${T('statsBackupHint')}</p>
   </div>`;
 }
 function viewSettings(){
@@ -4834,6 +5127,7 @@ function render(){
   let html='';
   if(S.screen==='menu') html=viewMenu();
   else if(S.screen==='settings') html=viewSettings();
+  else if(S.screen==='stats') html=viewStats();
   else if(S.screen==='rules') html=viewRules();
   else if(S.screen==='gamerules') html=viewGameRules();
   else if(S.screen==='script') html=viewScript();
@@ -4869,6 +5163,28 @@ function bind(){
     const se=$('menuSettings'); if(se) se.onclick=()=>{S.screen='settings';requestAnimationFrame(()=>requestAnimationFrame(()=>render()));};
     const mr=$('menuRules'); if(mr) mr.onclick=()=>{S.screen='rules';requestAnimationFrame(()=>requestAnimationFrame(()=>render()));};
     const mgr=$('menuGameRules'); if(mgr) mgr.onclick=()=>{S.screen='gamerules';requestAnimationFrame(()=>requestAnimationFrame(()=>render()));};
+    const mst=$('menuStats'); if(mst) mst.onclick=()=>{S._statsBack='menu';S.screen='stats';S.statsTab='rank';S.statsPlayer=null;S.statsRole=null;S.statsGame=null;S.statsMerge=null;requestAnimationFrame(()=>requestAnimationFrame(()=>render()));};
+    return;
+  }
+  if(S.screen==='stats'){
+    const b=$('statsBack'); if(b) b.onclick=()=>{fadeTransition(()=>{S.screen=S._statsBack||'menu';S._statsBack=null;S.statsPlayer=null;S.statsRole=null;S.statsMerge=null;S.statsGame=null;render();},250);};
+    document.querySelectorAll('[data-statstab]').forEach(el=>el.onclick=()=>{S.statsTab=el.dataset.statstab;S.statsGame=null;haptic('light');render();});
+    document.querySelectorAll('[data-statsplayer]').forEach(el=>el.onclick=()=>{S.statsPlayer=el.dataset.statsplayer;S.statsRole=null;S.statsMerge=null;haptic('light');render();});
+    document.querySelectorAll('[data-statsrole]').forEach(el=>el.onclick=()=>{S.statsRole=el.dataset.statsrole;S.statsPlayer=null;S.statsMerge=null;haptic('light');render();});
+    document.querySelectorAll('[data-statsgame]').forEach(el=>el.onclick=()=>{const id=Number(el.dataset.statsgame);S.statsGame=(S.statsGame===id?null:id);haptic('light');render();});
+    document.querySelectorAll('[data-statsdel]').forEach(el=>el.onclick=(ev)=>{ev.stopPropagation();deleteGame(Number(el.dataset.statsdel));});
+    document.querySelectorAll('[data-statsmergefrom]').forEach(el=>el.onclick=()=>{
+      const me=buildStats().P[S.statsMerge];
+      if(me) mergePlayerNames(el.dataset.statsmergefrom, me.name);
+      S.statsMerge=null; haptic('light'); playSound('addRole'); render();
+    });
+    const rbk=$('statsRoleBack'); if(rbk) rbk.onclick=()=>{S.statsRole=null;render();};
+    const pbk=$('statsPlayerBack'); if(pbk) pbk.onclick=()=>{S.statsPlayer=null;render();};
+    const mbt=$('statsMergeBtn'); if(mbt) mbt.onclick=()=>{S.statsMerge=S.statsPlayer;render();};
+    const mcl=$('statsMergeCancel'); if(mcl) mcl.onclick=()=>{S.statsMerge=null;render();};
+    const exb=$('statsExport'); if(exb) exb.onclick=exportGames;
+    const imb=$('statsImport'), fin=$('statsFile');
+    if(imb&&fin){ imb.onclick=()=>fin.click(); fin.onchange=()=>{ if(fin.files&&fin.files[0]) importGamesFile(fin.files[0]); }; }
     return;
   }
   if(S.screen==='rules'){
@@ -5055,6 +5371,7 @@ function bindGame(){
     },
     gPacifist:()=>{G.pacifistVeto=!G.pacifistVeto;render();},
     gVicSkip:()=>{clearTimeout(G._vicTimer);G.vicShown=true;render();},
+    gStatsBtn:()=>{S._statsBack='mod';S.screen='stats';S.statsTab='rank';S.statsPlayer=null;S.statsRole=null;S.statsGame=null;S.statsMerge=null;render();},
     gHistoryBtn:()=>{G.showHistory=true;render();}, gHistoryBack:()=>{G.showHistory=false;render();}};
   Object.keys(map).forEach(id=>{const e=$(id); if(e) e.onclick=map[id];});
   document.querySelectorAll('[data-hsk]').forEach(el=>{
