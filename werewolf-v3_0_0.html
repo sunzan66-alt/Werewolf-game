@@ -730,7 +730,7 @@
 <div id="fade-overlay"></div>
 <div id="sunrise-overlay"><div class="duskDarken"></div><div class="duskFog"></div><div class="sunriseGlow"></div><div class="sunDisc"></div><div class="dayCloud dc1"></div><div class="dayCloud dc2"></div><div class="sunRay sunRay1"></div><div class="sunRay sunRay2"></div><div class="bird b1"></div><div class="bird b2"></div><div class="dayMote dm1"></div><div class="dayMote dm2"></div><div class="dayMote dm3"></div><div class="transLabel"></div></div>
 <div id="night-overlay"><div class="duskClouds dc1"></div><div class="duskClouds dc2"></div><div class="moonGlow"></div><div class="bat bt1"></div><div class="bat bt2"></div><div class="nightFog"></div><div class="transLabel"></div></div>
-<div id="verbadge">v3.28.0</div>
+<div id="verbadge">v3.28.1</div>
 
 <script>
 const ROLES = [
@@ -2346,7 +2346,7 @@ const seerCanRepeat=()=>aliveHas('shapeshifter')||aliveHas('cursed')||aliveHas('
 const sorcCanRepeat=()=>aliveHas('apprentice');
 
 /* ===== Physical Cards Mode (โหมดการ์ดจริง) — identify night ===== */
-const IDENTIFY_ORDER=['cultleader','vampire','shapeshifter','sorcerer','werewolf','wolfcub','minion','lonewolf','serialkiller','seer','apprentice','bodyguard','spellcaster','drunk','cursed','mason','prince','hunter','mayor','toughguy','idiot','lycan','pacifist','ghost','deceased','beggar','villager','alphawolf','doppelganger','cupid'];
+const IDENTIFY_ORDER=['shapeshifter','sorcerer','werewolf','wolfcub','minion','lonewolf','cultleader','vampire','serialkiller','seer','apprentice','bodyguard','spellcaster','drunk','cursed','mason','prince','hunter','mayor','toughguy','idiot','lycan','pacifist','ghost','deceased','beggar','villager','alphawolf','doppelganger','cupid'];
 function seedRoleDerived(){
   G.cult=[];
   S.players.forEach((p,i)=>{ if(p.role==='cultleader') G.cult.push(i); });
@@ -3065,13 +3065,8 @@ function nightTools(){
   const killerAlive=S.players.some((p,i)=>G.alive[i]&&(KILL_IDS.includes(p.role)||G.wolfConverts.includes(i)||KILL_IDS.some(id=>isAwakenedAs(i,id))));
   const alphaFirstNight=aliveHas('alphawolf')&&!G.alphaUsed&&G.nightNo===1;
   const hideMode=!S.revealOnDeath; // โหมดซ่อนการตาย: บทบาทที่ตายแล้วยังถูกเรียก แต่กดได้แค่ Skip
-  // ลำดับ: ลัทธิ → แวมไพร์ → จำแลง → นางปีศาจ → หมาป่า(รวมเดียวดาย) → ฆาตกร → เทพพยากรณ์ → บอดี้การ์ด → จอมเวท
-  if(roleActiveAlive('cultleader')) t.push(['cultRecruit',T('toolCultLeader'),false]);
-  else if(hideMode&&roleAnyAssigned('cultleader')) t.push(['cultRecruit',T('toolCultLeader'),true]);
-
-  if(roleActiveAlive('vampire')) t.push(['vampireBite',T('toolVampire'),false]);
-  else if(hideMode&&roleAnyAssigned('vampire')) t.push(['vampireBite',T('toolVampire'),true]);
-
+  // ลำดับ (2026-12-02): ฝูงหมาป่ามาก่อนฝ่ายเป็นกลางเสมอ
+  // จำแลง → นางปีศาจ → หมาป่า(รวมเดียวดาย) → ลัทธิ → แวมไพร์ → ฆาตกร → เทพพยากรณ์ → บอดี้การ์ด → จอมเวท
   if(roleActiveAlive('shapeshifter')) t.push(['shapeShift',T('toolShapeshifter'),false]);
   else if(hideMode&&roleAnyAssigned('shapeshifter')) t.push(['shapeShift',T('toolShapeshifter'),true]);
 
@@ -3085,6 +3080,12 @@ function nightTools(){
 
   if(roleActiveAlive('lonewolf')) t.push(['lonewolfKill',T('toolLoneWolf'),false]);
   else if(hideMode&&roleAnyAssigned('lonewolf')) t.push(['lonewolfKill',T('toolLoneWolf'),true]);
+
+  if(roleActiveAlive('cultleader')) t.push(['cultRecruit',T('toolCultLeader'),false]);
+  else if(hideMode&&roleAnyAssigned('cultleader')) t.push(['cultRecruit',T('toolCultLeader'),true]);
+
+  if(roleActiveAlive('vampire')) t.push(['vampireBite',T('toolVampire'),false]);
+  else if(hideMode&&roleAnyAssigned('vampire')) t.push(['vampireBite',T('toolVampire'),true]);
 
   if(roleActiveAlive('serialkiller')) t.push(['skKill',T('toolSerialKiller'),false]);
   else if(hideMode&&roleAnyAssigned('serialkiller')) t.push(['skKill',T('toolSerialKiller'),true]);
