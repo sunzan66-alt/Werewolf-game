@@ -696,7 +696,7 @@
 <div id="fade-overlay"></div>
 <div id="sunrise-overlay"><div class="duskDarken"></div><div class="duskFog"></div><div class="sunriseGlow"></div><div class="sunDisc"></div><div class="dayCloud dc1"></div><div class="dayCloud dc2"></div><div class="sunRay sunRay1"></div><div class="sunRay sunRay2"></div><div class="bird b1"></div><div class="bird b2"></div><div class="dayMote dm1"></div><div class="dayMote dm2"></div><div class="dayMote dm3"></div><div class="transLabel"></div></div>
 <div id="night-overlay"><div class="duskClouds dc1"></div><div class="duskClouds dc2"></div><div class="moonGlow"></div><div class="bat bt1"></div><div class="bat bt2"></div><div class="nightFog"></div><div class="transLabel"></div></div>
-<div id="verbadge">v3.26.0</div>
+<div id="verbadge">v3.26.1</div>
 
 <script>
 const ROLES = [
@@ -2639,6 +2639,23 @@ function resumeAfterCupid(){
   enterNight();
 }
 // ชื่อผู้เล่น (บทบาท) สำหรับหน้าประวัติ — เอาคนที่ยังอยู่ก่อน แล้วค่อยถอยไปหาคนที่ตายแล้ว (เช่น นายพรานที่ยิงตอนตาย)
+// หมาป่า (ชื่อตัวที่ยังอยู่) — เฉพาะตัวที่ลืมตาเลือกเหยื่อด้วยกัน
+// (ไม่รวมหมาป่าเดียวดาย สมุน หรือนางปีศาจ — ไม่ได้ร่วมเลือก)
+function wolfPackTag(){
+  const base=roleById('werewolf');
+  const short=base?(S.lang==='en'?base.en:base.th):'';
+  const PACK=['werewolf','alphawolf','shapeshifter','wolfcub'];
+  const names=[];
+  if(G&&G.alive&&S.players) S.players.forEach((p,i)=>{
+    if(!G.alive[i]) return;
+    if(PACK.indexOf(effRole(i))>=0 || (G.wolfConverts&&G.wolfConverts.indexOf(i)>=0)) names.push(p.name);
+  });
+  if(!names.length) return short;
+  const joined=(names.length===2)
+    ? names[0]+(S.lang==='en'?' and ':' และ ')+names[1]
+    : names.join(', ');
+  return short+' ('+joined+')';
+}
 function actorTag(roleId){
   const r=roleById(roleId);
   const short=r?(S.lang==='en'?r.en:r.th):roleId;
@@ -2666,7 +2683,7 @@ function nightTap(i){
     if(k>=0) G.wolfTargets.splice(k,1);
     else if(G.wolfTargets.length<G.wolfKillCount) G.wolfTargets.push(i);
     else { G.wolfTargets.shift(); G.wolfTargets.push(i); }
-    if(G.wolfTargets.includes(i)) logEvent('actKilled',{actor:roleLabel(roleById('werewolf')),target:S.players[i].name});
+    if(G.wolfTargets.includes(i)) logEvent('actKilled',{actor:wolfPackTag(),target:S.players[i].name});
   } else if(t==='protect'){
     if(i===G.protectPrev) return;
     G.protectThis=(G.protectThis===i)?null:i;
