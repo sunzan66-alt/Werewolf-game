@@ -258,6 +258,8 @@
   .st-prow.win .st-nm{color:#f0d486}
   .st-win{flex:0 0 auto;font-size:12px}
   .st-del{margin-top:8px}
+  .st-logbtn{margin-top:8px}
+  .st-timeline{margin-top:8px;padding:8px 6px;background:rgba(10,14,38,.45);border:1px solid var(--line);border-radius:10px}
   .st-chip.st-mc{color:#f0d486;border-color:rgba(224,184,74,.45)}
   .st-mcrow{border-bottom:1px dashed var(--line);padding-bottom:7px;margin-bottom:3px}
   .st-mcrow .st-nm{color:#f0d486}
@@ -733,7 +735,7 @@
 <div id="fade-overlay"></div>
 <div id="sunrise-overlay"><div class="duskDarken"></div><div class="duskFog"></div><div class="sunriseGlow"></div><div class="sunDisc"></div><div class="dayCloud dc1"></div><div class="dayCloud dc2"></div><div class="sunRay sunRay1"></div><div class="sunRay sunRay2"></div><div class="bird b1"></div><div class="bird b2"></div><div class="dayMote dm1"></div><div class="dayMote dm2"></div><div class="dayMote dm3"></div><div class="transLabel"></div></div>
 <div id="night-overlay"><div class="duskClouds dc1"></div><div class="duskClouds dc2"></div><div class="moonGlow"></div><div class="bat bt1"></div><div class="bat bt2"></div><div class="nightFog"></div><div class="transLabel"></div></div>
-<div id="verbadge">v3.28.3</div>
+<div id="verbadge">v3.29.0</div>
 
 <script>
 const ROLES = [
@@ -1040,6 +1042,7 @@ let S={
   recMode:'casual',
   customId:null,         // id ชุดกำหนดเองที่เลือกอยู่
   statsTab:'rank', statsPlayer:null, statsRole:null, statsGame:null, statsMerge:null, _statsBack:null,
+  statsLog:null, statsLogCollapsed:{},
   savingGroup:false,
 };
 S.counts.werewolf=1; S.counts.villager=0;
@@ -1220,7 +1223,7 @@ th:{
   statsPeople:'คน', statsNights:'คืน', statsDeleteGame:'ลบเกมนี้',
   statsBackup:'สำรองข้อมูล', statsExport:'ส่งออกไฟล์', statsImport:'นำเข้าไฟล์',
   statsBackupHint:'ข้อมูลเก็บไว้ในเครื่องนี้เท่านั้น — ล้างข้อมูลเบราว์เซอร์หรือเปลี่ยนเครื่องแล้วจะหาย ส่งออกเก็บไว้เป็นระยะ',
-  statsTopMc:'เป็นพิธีกรบ่อยสุด', statsMc:'พิธีกร', statsMcCount:'เป็นพิธีกร', statsMcOnly:'เป็นพิธีกรอย่างเดียว ยังไม่เคยลงเล่น',
+  statsTimeline:'ไทม์ไลน์เหตุการณ์', statsTopMc:'เป็นพิธีกรบ่อยสุด', statsMc:'พิธีกร', statsMcCount:'เป็นพิธีกร', statsMcOnly:'เป็นพิธีกรอย่างเดียว ยังไม่เคยลงเล่น',
   statsExportFail:'ส่งออกไม่สำเร็จ', statsImportFail:'ไฟล์ไม่ถูกต้อง', statsImportOk:'นำเข้าแล้ว {n} เกม', presetName:'ชุด {n} คน', savePresetBtn:'⭐ บันทึกชุดนี้เป็นชุดของฉัน', savedPresetBtn:'⭐ บันทึกแล้ว — แตะเพื่อลบ',
 
   // ===== viewSetup =====
@@ -1543,7 +1546,7 @@ en:{
   statsPeople:'players', statsNights:'nights', statsDeleteGame:'Delete this game',
   statsBackup:'Backup', statsExport:'Export file', statsImport:'Import file',
   statsBackupHint:'Stats live on this device only — clearing browser data or switching devices loses them. Export now and then.',
-  statsTopMc:'Most often moderator', statsMc:'moderator', statsMcCount:'moderated', statsMcOnly:'moderator only \u2014 has not played yet',
+  statsTimeline:'Timeline', statsTopMc:'Most often moderator', statsMc:'moderator', statsMcCount:'moderated', statsMcOnly:'moderator only \u2014 has not played yet',
   statsExportFail:'Export failed', statsImportFail:'Invalid file', statsImportOk:'Imported {n} games', presetName:'{n}-player set', savePresetBtn:'⭐ Save as my set', savedPresetBtn:'⭐ Saved — tap to remove',
 
   players:'👥 Players', playerPlaceholder:'Enter names… Separate with commas.', add:'Add',
@@ -1783,7 +1786,15 @@ function loadGames(){
   catch(e){return [];}
 }
 function saveGames(a){
-  try{localStorage.setItem('ww_games',JSON.stringify(a.slice(-500)));return true;}catch(e){return false;}
+  let list=a.slice(-500);
+  for(let t=0;t<8;t++){
+    try{ localStorage.setItem('ww_games',JSON.stringify(list)); return true; }
+    catch(e){                                  // พื้นที่เต็ม — ตัดเกมเก่าสุดออกครึ่งหนึ่งแล้วลองใหม่
+      if(list.length<=4) return false;
+      list=list.slice(Math.ceil(list.length/2));
+    }
+  }
+  return false;
 }
 const pkey=n=>String(n||'').trim().toLowerCase();
 const pct=(w,g)=>g?Math.round(w*100/g):0;
@@ -1802,6 +1813,8 @@ function recordGameResult(){
   const cultOn=S.players.some((p,i)=>G.alive[i]&&effRole(i)==='cultleader');
   const rec={id:Date.now(),mode:S.cardMode?'card':(S.noMod?'nomod':'mod'),
     winner:G.winner,nights:G.nightNo||0,days:G.dayNo||0,players:[]};
+  rec.lang=S.lang;                          // เก็บภาษาที่เล่นไว้ — ข้อความในไทม์ไลน์ถูกแปลไว้ตอนบันทึกแล้ว
+  rec.log=(G.history||[]).map(h=>({n:h.night,d:h.day,k:h.key,v:h.vars}));
   const mi=S.players.findIndex(p=>p.role==='moderator');
   if(mi>=0) rec.mc=S.players[mi].name;     // พิธีกรไม่ได้รับบทบาท แต่เก็บชื่อไว้ดูว่าปกติใครดำเนินเกม
   S.players.forEach((p,i)=>{
@@ -3920,7 +3933,11 @@ function viewHistory(){
     return `<div class="hist-empty">${T('historyEmpty')}</div>${_winHTMLEmpty}
     <button class="btn block ghost" id="gHistoryBack" style="margin-top:14px">${T('historyBackBtn')}</button>`;
   }
-
+  return `<div style="padding:0 2px">${historyTimelineHTML(G.history,G.winner,G.historyCollapsed||(G.historyCollapsed={}),'hsk')}</div>
+    <button class="btn block ghost" id="gHistoryBack" style="margin-top:14px">${T('historyBackBtn')}</button>`;
+}
+// ไทม์ไลน์เหตุการณ์ — ใช้ทั้งหน้าประวัตในเกม และหน้าสถิติย้อนหลัง (v3.29.0)
+function historyTimelineHTML(HIST,WINNER,COLL,ATTR){
   const EVT={
     actKilled:       ['🐺','clr-red'],
     actBlocked:      ['🛡️','clr-green'],
@@ -3961,7 +3978,7 @@ function viewHistory(){
     'actConverted','actSkipped','actSorcChecked','actSeerChecked','actVampireBlocked','actSilenced','actCultJoined','actDrunkRevealed','actWolfPoisoned','actLoneWolfPoisoned']);
 
   const sections=[]; const seen={};
-  G.history.forEach(h=>{
+  (HIST||[]).forEach(h=>{
     const _isNightPhaseEvt=h.day<h.night; // คืนของรอบนี้ที่วันยังไม่ทันตามคืน — ใช้แทน !h.day เพื่อให้ถูกต้องตั้งแต่คืนที่ 2 เป็นต้นไปด้วย ไม่ใช่แค่คืนแรก
     const sk=NIGHT_KEYS.has(h.key)||((h.key==='actDoppleAcquired'||h.key==='actSeerSuccessor'||h.key==='actPaired')&&_isNightPhaseEvt)||(!h.day&&h.key!=='actExecuted'&&h.key!=='actHunterShot'&&h.key!=='actHunterNoShot'&&h.key!=='actPaired'&&h.key!=='actPacifistVeto')?'n'+h.night:'d'+(h.day||h.night);
     if(!seen[sk]){ seen[sk]=true; sections.push({sk,isNight:sk[0]==='n',num:parseInt(sk.slice(1)),events:[]}); }
@@ -3974,7 +3991,7 @@ function viewHistory(){
   });
 
   const sectHTML=sections.map(sec=>{
-    const collapsed=G.historyCollapsed&&G.historyCollapsed[sec.sk];
+    const collapsed=COLL&&COLL[sec.sk];
     const hdrClass=sec.isNight?'night':'day';
     const hdrLabel=sec.isNight?T('phaseNight',{n:sec.num}):T('phaseDay',{n:sec.num});
     const eventsHTML=sec.events.map(h=>{
@@ -3985,7 +4002,7 @@ function viewHistory(){
       return `<div class="hist-event ${clr}"><span class="hist-ico">${ico}</span><span class="hist-txt">${esc(disp)}</span></div>`;
     }).join('');
     return `<div class="hist-section">
-      <div class="hist-header ${hdrClass}" data-hsk="${sec.sk}">
+      <div class="hist-header ${hdrClass}" data-${ATTR}="${sec.sk}">
         ${hdrLabel}
         <span class="hist-toggle">${collapsed?'▶ '+sec.events.length:'▼'}</span>
       </div>
@@ -3994,10 +4011,9 @@ function viewHistory(){
   }).join('');
 
   const _winMap={village:'histWinVillage',wolf:'histWinWolf',vampire:'histWinVampire',cult:'histWinCult',sk:'histWinSk',beggar:'histWinBeggar',extinct:'histWinNone'};
-  const _winKey=_winMap[G.winner]||'histWinVillage';
-  const winnerEventHTML=`<div class="hist-event ${G.winner==='extinct'?'clr-gray':'clr-gold'}" style="font-weight:700"><span class="hist-txt">${esc(T(_winKey))}</span></div>`;
-  return `<div style="padding:0 2px">${sectHTML}${winnerEventHTML}</div>
-    <button class="btn block ghost" id="gHistoryBack" style="margin-top:14px">${T('historyBackBtn')}</button>`;
+  const _winKey=_winMap[WINNER]||'histWinVillage';
+  const winnerEventHTML=WINNER?`<div class="hist-event ${WINNER==='extinct'?'clr-gray':'clr-gold'}" style="font-weight:700"><span class="hist-txt">${esc(T(_winKey))}</span></div>`:'';
+  return sectHTML+winnerEventHTML;
 }
 function fmtDuration(ms){
   const totalSec=Math.max(0,Math.round(ms/1000));
@@ -4746,7 +4762,17 @@ function viewStatsGames(st){
       if(!open) return head;
       const roster=g.players.slice().sort((a,b)=>(b.won?1:0)-(a.won?1:0)).map(e=>`<div class="st-prow ${e.won?'win':''}"><span class="st-ic">${remj(e.endRole||e.role)}</span><span class="st-nm">${esc(e.name)}${e.alive?'':' \ud83d\udc80'}${e.lover?' \ud83d\udc9e':''}</span><span class="st-sub2">${esc(rname(e.role))}${(e.endRole&&e.endRole!==e.role)?' \u2192 '+esc(rname(e.endRole)):''}</span><span class="st-win">${e.won?'\ud83c\udfc6':''}</span></div>`).join('');
       const mcRow=g.mc?`<div class="st-prow st-mcrow"><span class="st-ic">\ud83c\udf99\ufe0f</span><span class="st-nm">${esc(g.mc)}</span><span class="st-sub2">${T('statsMc')}</span><span class="st-win"></span></div>`:'';
-      return head+`<div class="st-detail">${mcRow}${roster}<button class="btn block ghost st-del" data-statsdel="${g.id}">\ud83d\uddd1 ${T('statsDeleteGame')}</button></div>`;
+      const hasLog=g.log&&g.log.length;
+      const showLog=hasLog&&S.statsLog===g.id;
+      const logHTML=showLog?`<div class="st-timeline">${(()=>{
+        const _l=S.lang; if(g.lang) S.lang=g.lang;
+        let out='';
+        try{ out=historyTimelineHTML((g.log||[]).map(e=>({night:e.n,day:e.d,key:e.k,vars:e.v})),g.winner,S.statsLogCollapsed||(S.statsLogCollapsed={}),'shsk'); }
+        finally{ S.lang=_l; }
+        return out;
+      })()}</div>`:'';
+      const logBtn=hasLog?`<button class="btn block ghost st-logbtn" data-statslog="${g.id}">\ud83d\udcdc ${T('statsTimeline')} ${showLog?'\u25be':'\u25b8'}</button>`:'';
+      return head+`<div class="st-detail">${mcRow}${roster}${logBtn}${logHTML}<button class="btn block ghost st-del" data-statsdel="${g.id}">\ud83d\uddd1 ${T('statsDeleteGame')}</button></div>`;
     }).join('')}</div></div>
   <div class="card"><p class="section-label">\ud83d\udcbe ${T('statsBackup')}</p>
     <button class="btn block ghost" id="statsExport">\ud83d\udce4 ${T('statsExport')}</button>
@@ -5223,8 +5249,10 @@ function bind(){
     document.querySelectorAll('[data-statstab]').forEach(el=>el.onclick=()=>{S.statsTab=el.dataset.statstab;S.statsGame=null;haptic('light');render();});
     document.querySelectorAll('[data-statsplayer]').forEach(el=>el.onclick=()=>{S.statsPlayer=el.dataset.statsplayer;S.statsRole=null;S.statsMerge=null;haptic('light');render();});
     document.querySelectorAll('[data-statsrole]').forEach(el=>el.onclick=()=>{S.statsRole=el.dataset.statsrole;S.statsPlayer=null;S.statsMerge=null;haptic('light');render();});
-    document.querySelectorAll('[data-statsgame]').forEach(el=>el.onclick=()=>{const id=Number(el.dataset.statsgame);S.statsGame=(S.statsGame===id?null:id);haptic('light');render();});
+    document.querySelectorAll('[data-statsgame]').forEach(el=>el.onclick=()=>{const id=Number(el.dataset.statsgame);S.statsGame=(S.statsGame===id?null:id);S.statsLog=null;S.statsLogCollapsed={};haptic('light');render();});
     document.querySelectorAll('[data-statsdel]').forEach(el=>el.onclick=(ev)=>{ev.stopPropagation();deleteGame(Number(el.dataset.statsdel));});
+    document.querySelectorAll('[data-statslog]').forEach(el=>el.onclick=(ev)=>{ev.stopPropagation();const id=Number(el.dataset.statslog);S.statsLog=(S.statsLog===id?null:id);S.statsLogCollapsed={};haptic('light');render();});
+    document.querySelectorAll('[data-shsk]').forEach(el=>el.onclick=(ev)=>{ev.stopPropagation();const k=el.dataset.shsk;S.statsLogCollapsed=S.statsLogCollapsed||{};S.statsLogCollapsed[k]=!S.statsLogCollapsed[k];render();});
     document.querySelectorAll('[data-statsmergefrom]').forEach(el=>el.onclick=()=>{
       const me=buildStats().P[S.statsMerge];
       if(me) mergePlayerNames(el.dataset.statsmergefrom, me.name);
