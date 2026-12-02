@@ -733,7 +733,7 @@
 <div id="fade-overlay"></div>
 <div id="sunrise-overlay"><div class="duskDarken"></div><div class="duskFog"></div><div class="sunriseGlow"></div><div class="sunDisc"></div><div class="dayCloud dc1"></div><div class="dayCloud dc2"></div><div class="sunRay sunRay1"></div><div class="sunRay sunRay2"></div><div class="bird b1"></div><div class="bird b2"></div><div class="dayMote dm1"></div><div class="dayMote dm2"></div><div class="dayMote dm3"></div><div class="transLabel"></div></div>
 <div id="night-overlay"><div class="duskClouds dc1"></div><div class="duskClouds dc2"></div><div class="moonGlow"></div><div class="bat bt1"></div><div class="bat bt2"></div><div class="nightFog"></div><div class="transLabel"></div></div>
-<div id="verbadge">v3.28.2</div>
+<div id="verbadge">v3.28.3</div>
 
 <script>
 const ROLES = [
@@ -2274,18 +2274,7 @@ function tickTimer(){
       try{navigator.vibrate&&navigator.vibrate([200,100,200]);}catch(e){}
       playSound('bell'); // ระฆังหมดเวลา
       // แวมไพร์กัดไว้ตั้งแต่เมื่อคืน (เงียบ) — พอหมดเวลาโหวต (ก่อนเริ่มโหวตจริง) ให้ตายทันที ถ้ายังไม่ถูกฆ่าไปก่อน
-      if(G.vampireVictim!=null && G.alive[G.vampireVictim]){
-        G.deaths=[]; G.hunterQueue=[]; G.afterHunter='dayStay';
-        const _vn=S.players[G.vampireVictim].name;
-        killChain([G.vampireVictim]);
-        logEvent('actVampireKilled',{target:_vn});
-        playSound('vampirePoison'); // เล่นครั้งเดียวตอนตายจริง ไม่เล่นซ้ำตอนสรุปกลางคืน/กัด/เลือกเป้าหมาย
-        G.vampireVictim=null;
-        G.banner={type:'exec',deaths:[...G.deaths],vampireKilled:_vn};
-        stopTimer();
-        finishResolution();
-        return;
-      }
+      if(resolveVampireVictimNow()) return;
     }
     el.classList.add('up'); el.textContent=T('timerExpired');
     const bg0=document.getElementById('daytimerBig'), tf0=document.getElementById('tfull');
@@ -2628,6 +2617,45 @@ function checkWin(){
   if(killerWolves===0 && skN===0 && cultN===0 && vampN===0){ G.winner='village'; return true; }
   return false;
 }
+// เหยื่อแวมไพร์ตายจริง — ใช้ทั้งตอนหมดเวลาโหวต และตอนตัดจบตั้งแต่เช้า
+function resolveVampireVictimNow(){
+  if(!(G && G.vampireVictim!=null && G.alive[G.vampireVictim])) return false;
+  G.deaths=[]; G.hunterQueue=[]; G.afterHunter='dayStay';
+  const _vn=S.players[G.vampireVictim].name;
+  killChain([G.vampireVictim]);
+  logEvent('actVampireKilled',{target:_vn});
+  playSound('vampirePoison');   // เล่นครั้งเดียวตอนตายจริง
+  G.vampireVictim=null;
+  G.banner={type:'exec',deaths:[...G.deaths],vampireKilled:_vn};
+  stopTimer();
+  finishResolution();
+  return true;
+}
+// เหยื่อที่ถูกกัดจะตายตอนหมดเวลาโหวตอยู่แล้ว — ถ้าตายแล้วแวมไพร์ชนะแน่นอน
+// และไม่มีใครพลิกผลได้ ก็จบตั้งแต่เช้า ไม่ต้องให้ทุกคนรอ (2026-12-02)
+function vampirePendingWin(){
+  if(!G || G.vampireVictim==null || !G.alive[G.vampireVictim]) return false;
+  const v=G.vampireVictim;
+  const idx=S.players.map((p,i)=>i).filter(i=>G.alive[i]&&teamOf(i)!=='mod');
+  const inVamp=i=>effRole(i)==='vampire';
+  if(idx.filter(inVamp).length<1 || inVamp(v)) return false;
+  const cultLeaderAlive=S.players.some((p,i)=>G.alive[i]&&effRole(i)==='cultleader');
+  const inCult=i=>cultLeaderAlive&&G.cult&&G.cult.indexOf(i)>=0&&!inVamp(i);
+  // มีฝ่ายฆ่าอื่นเหลือ — ผลยังพลิกได้
+  if(idx.some(i=>!inVamp(i)&&(inCult(i)||effRole(i)==='serialkiller'||teamOf(i)==='wolf'))) return false;
+  // เหยื่อต้องตายจริง ไม่ยิงสวน ไม่ลากแวมไพร์ไปด้วย และไม่เปลี่ยนผู้ชนะ
+  if(['hunter','toughguy','beggar','deceased'].indexOf(effRole(v))>=0) return false;
+  if(S.players[v].role==='drunk' && !(G.nightNo>=3 && G.drunkTrueRole)) return false;
+  if(S.players[v].role==='doppelganger' && !G.doppleAcquired) return false;
+  if((G.loverPairs||[]).some(pr=>pr.indexOf(v)>=0)) return false;
+  // สมมติว่าเหยื่อตายแล้วถาม checkWin() ตรง ๆ — กันกฎชนะไม่ตรงกัน (เช่น คู่รักข้ามฝ่ายบล็อกการชนะเดี่ยว)
+  const _w=G.winner;
+  G.alive[v]=false;
+  let win=false;
+  try{ win=!!checkWin() && G.winner==='vampire'; }
+  finally{ G.alive[v]=true; G.winner=_w; }
+  return win;
+}
 function enterDay(){
   ACT=[];
   G.protectPrev=G.protectThis; G.protectThis=null;
@@ -2640,7 +2668,10 @@ function enterDay(){
   G.banner={type:'morning',deaths:_regularDeaths,converts:[...(G.justConverts||[])],toughDeaths:_toughDeathNames,wounded:_woundedNow};
   G.phase=checkWin()?'over':'day';
   if(G.phase==='over'){ resetPhaseTransitionVisuals(); playWinSound(); render(); stopTimer(); return; }
-  playPhaseTransition('day',()=>{ render(); startDayTimer(); });
+  playPhaseTransition('day',()=>{
+    if(vampirePendingWin() && resolveVampireVictimNow()) return;   // จบตั้งแต่เช้า ไม่ต้องรอหมดเวลาโหวต
+    render(); startDayTimer();
+  });
 }
 function enterNight(){
   stopTimer(); ACT=[];
@@ -2928,8 +2959,8 @@ function wolfPackTag(){
     if(PACK.indexOf(effRole(i))>=0 || (G.wolfConverts&&G.wolfConverts.indexOf(i)>=0)) names.push(p.name);
   });
   if(!names.length) return short;
-  if(names.length>=4) return T('wolfPackMany');   // เยอะเกินไป — เรียกรวมว่าฝูง
-  return short+' ('+names.join(', ')+')';
+  if(names.length>=3) return T('wolfPackMany');   // 3 คนขึ้นไป — เรียกรวมว่าฝูง (2026-12-02)
+  return names.join(', ')+' ('+short+')';         // ชื่อมาก่อน เหมือนบทบาทอื่น — กันตัวกรองชื่ออังกฤษในวงเล็บตัดชื่อผู้เล่นทิ้ง
 }
 function actorTag(roleId){
   const r=roleById(roleId);
@@ -3949,7 +3980,8 @@ function viewHistory(){
     const eventsHTML=sec.events.map(h=>{
       const [ico,clr]=(h.key==='actKilled'&&h.vars&&h.vars.isSK)?['🔪','clr-red']:(EVT[h.key]||['•','clr-gray']);
       const txt=(h.key==='actExecuted'&&(!h.vars||h.vars.target==='')?T('noExecution'):T(h.key,h.vars||{}));
-      const disp=S.lang==='th'?txt.replace(/\s*\([A-Za-z][^)]*\)/g,''):txt;
+      // ตัดชื่อบทบาทอังกฤษในวงเล็บ เช่น (Seer) — แต่ต้องไม่กินรายชื่อผู้เล่น เช่น (Pair, Game)
+      const disp=S.lang==='th'?txt.replace(/\s*\([A-Za-z][A-Za-z0-9 .'\u2019-]*\)/g,''):txt;
       return `<div class="hist-event ${clr}"><span class="hist-ico">${ico}</span><span class="hist-txt">${esc(disp)}</span></div>`;
     }).join('');
     return `<div class="hist-section">
