@@ -739,7 +739,34 @@
 <div id="fade-overlay"></div>
 <div id="sunrise-overlay"><div class="duskDarken"></div><div class="duskFog"></div><div class="sunriseGlow"></div><div class="sunDisc"></div><div class="dayCloud dc1"></div><div class="dayCloud dc2"></div><div class="sunRay sunRay1"></div><div class="sunRay sunRay2"></div><div class="bird b1"></div><div class="bird b2"></div><div class="dayMote dm1"></div><div class="dayMote dm2"></div><div class="dayMote dm3"></div><div class="transLabel"></div></div>
 <div id="night-overlay"><div class="duskClouds dc1"></div><div class="duskClouds dc2"></div><div class="moonGlow"></div><div class="bat bt1"></div><div class="bat bt2"></div><div class="nightFog"></div><div class="transLabel"></div></div>
-<div id="verbadge">v3.30.0</div>
+<div id="verbadge">v3.30.1</div>
+
+<script>
+/* กันจอว่าง (v3.30.1) — สคริปต์หลักอยู่ใน <script> ถัดไป (~27MB)
+   ถ้าแคชเก็บไฟล์ไว้ไม่ครบ สคริปต์จะขาดกลางคัน -> render ไม่เกิดขึ้น -> จอว่างเงียบ ๆ
+   ตัวนี้จึงอยู่ก่อน เพื่อให้รอดจากการถูกตัด แล้วล้างแคชโหลดใหม่ให้อัตโนมัติ (กันวนลูปด้วย sessionStorage) */
+(function(){
+  var healed=false;
+  function heal(){
+    if(healed) return; healed=true;
+    try{ if(sessionStorage.getItem('ww_heal')) return; sessionStorage.setItem('ww_heal','1'); }catch(e){}
+    var go=function(){ try{ location.reload(); }catch(e){} };
+    try{
+      if(window.caches && caches.keys){
+        caches.keys().then(function(ks){ return Promise.all(ks.map(function(k){ return caches.delete(k); })); }).then(go,go);
+      } else { go(); }
+    }catch(e){ go(); }
+  }
+  function ok(){ try{ sessionStorage.removeItem('ww_heal'); }catch(e){} }
+  setTimeout(function(){
+    var el=document.getElementById('app');
+    if(typeof window.render!=='function' || !el || el.children.length===0) heal(); else ok();
+  },9000);
+  window.addEventListener('error',function(){
+    if(typeof window.render!=='function') heal();   // พังตั้งแต่ตอนอ่านสคริปต์ — ไฟล์ไม่ครบ
+  });
+})();
+</script>
 
 <script>
 const ROLES = [
@@ -4994,7 +5021,9 @@ function checkForUpdate(manual){
   if(navigator.onLine===false){ if(manual){ S.verMsg='updateCheckFail'; render(); } return; }
   _verChecking=true;
   if(manual){ S.verMsg='checkingUpdate'; render(); }
-  const url=location.href.split('#')[0].split('?')[0];
+  // ต่อท้าย query กันไม่ให้ใช้ cache key ร่วมกับหน้าเกม — service worker ตัวเก่าที่ยังค้างอยู่บนเครื่อง
+  // เคยเอา response 206 (200KB แรก) ไปแคชทับ key ของไฟล์เต็ม ทำให้เปิดรอบถัดไปเจอจอว่าง (v3.30.1)
+  const url=location.href.split('#')[0].split('?')[0]+'?vercheck='+Date.now();
   const ac=(typeof AbortController!=='undefined')?new AbortController():null;
   const opt={cache:'no-store',headers:{'Range':'bytes=0-199999'}};
   if(ac) opt.signal=ac.signal;

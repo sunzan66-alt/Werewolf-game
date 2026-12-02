@@ -5,7 +5,8 @@
 //   บั๊มเลข CACHE_NAME (เช่น 'wwp-cache-v1' -> 'wwp-cache-v2') ทุกครั้งที่ต้องการบังคับให้ผู้เล่น
 //   ได้ไฟล์เกมเวอร์ชันล่าสุดตอนออฟไลน์ (ไม่จำเป็นต้องบั๊มทุกครั้งที่ bump verbadge — ตอนออนไลน์
 //   ระบบจะดึงไฟล์ล่าสุดจากเน็ตเวิร์กอยู่แล้วผ่านกลยุทธ์ network-first ด้านล่าง)
-const CACHE_NAME = 'wwp-cache-v2';
+// v3 — ทิ้งแคช v1/v2 ทั้งหมดตอน activate เผื่อเครื่องไหนเคยเก็บ response 206 (ไฟล์ไม่ครบ) ไว้
+const CACHE_NAME = 'wwp-cache-v3';
 
 // ไฟล์ core ที่ต้องแคชไว้ให้เล่นออฟไลน์ได้ — ใช้ชื่อไฟล์ "คงที่" (werewolf-v3_0_0.html) ที่ชี้ไปยัง
 // เวอร์ชันล่าสุดเสมอ ไม่ต้องแก้ไฟล์นี้ทุกครั้งที่ bump verbadge ของเกม
@@ -54,22 +55,28 @@ self.addEventListener('fetch', (event) => {
       fetch(req.url, { cache: 'reload', credentials: 'same-origin' })
         .catch(() => fetch(req))
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put('./werewolf-v3_0_0.html', copy));
+          // แคชเฉพาะ 200 เต็ม ๆ — 206/อื่น ๆ คือไฟล์ไม่ครบ แคชไปจะทำให้เกมจอว่าง
+          if (res && res.status === 200) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put('./werewolf-v3_0_0.html', copy)).catch(() => {});
+          }
           return res;
         })
-        .catch(() => caches.match('./werewolf-v3_0_0.html'))
+        .catch(() => caches.match('./werewolf-v3_0_0.html').then((c) => (c && c.status === 200) ? c : Response.error()))
     );
     return;
   }
 
   // ไฟล์ static อื่นๆ (icons/manifest) — cache-first, อัปเดตเงียบๆ ในพื้นหลัง
   event.respondWith(
-    caches.match(req).then((cached) => {
+    caches.match(req).then((cachedRaw) => {
+      const cached = (cachedRaw && cachedRaw.status === 200) ? cachedRaw : null;   // ของที่แคชไว้ไม่ครบ ถือว่าไม่มี
       const network = fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+          if (res && res.status === 200) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
+          }
           return res;
         })
         .catch(() => cached);
