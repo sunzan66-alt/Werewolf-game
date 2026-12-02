@@ -408,7 +408,9 @@
   .ppring-fill{fill:none;stroke:var(--gold);stroke-width:5;stroke-linecap:round}
   .ppring-btn{position:absolute;inset:8px;border-radius:50%;overflow:hidden;display:flex}
   .ppring-btn .btn{width:100%;height:100%;border-radius:50%;font-size:12px;line-height:1.2;padding:4px;margin:0}
-  #verbadge{position:fixed;top:calc(6px + env(safe-area-inset-top,0px));left:calc(10px + env(safe-area-inset-left,0px));z-index:80;font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--muted);opacity:.62;pointer-events:none}
+  /* v3.30.4: ไม่แสดงเลขเวอร์ชันมุมซ้ายบนแล้ว — ดูได้ในหน้าตั้งค่า
+     แต่ยังต้องเก็บ element ไว้ เพราะ appVer() และตัวตรวจอัปเดต (Range request) อ่านค่าจากตรงนี้ */
+  #verbadge{display:none;position:fixed;top:calc(6px + env(safe-area-inset-top,0px));left:calc(10px + env(safe-area-inset-left,0px));z-index:80;font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--muted);opacity:.62;pointer-events:none}
   /* ===== Main Menu (v35) ===== */
   .menu{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;background:#0a0e1a}
   .menu-bg{position:absolute;inset:0;background-size:cover;background-position:center top;background-repeat:no-repeat}
@@ -745,7 +747,7 @@
 <div id="fade-overlay"></div>
 <div id="sunrise-overlay"><div class="duskDarken"></div><div class="duskFog"></div><div class="sunriseGlow"></div><div class="sunDisc"></div><div class="dayCloud dc1"></div><div class="dayCloud dc2"></div><div class="sunRay sunRay1"></div><div class="sunRay sunRay2"></div><div class="bird b1"></div><div class="bird b2"></div><div class="dayMote dm1"></div><div class="dayMote dm2"></div><div class="dayMote dm3"></div><div class="transLabel"></div></div>
 <div id="night-overlay"><div class="duskClouds dc1"></div><div class="duskClouds dc2"></div><div class="moonGlow"></div><div class="bat bt1"></div><div class="bat bt2"></div><div class="nightFog"></div><div class="transLabel"></div></div>
-<div id="verbadge">v3.30.3</div>
+<div id="verbadge">v3.30.4</div>
 
 <script>
 /* กันจอว่าง (v3.30.1) — สคริปต์หลักอยู่ใน <script> ถัดไป (~27MB)
