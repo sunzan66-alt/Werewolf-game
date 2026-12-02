@@ -735,7 +735,7 @@
 <div id="fade-overlay"></div>
 <div id="sunrise-overlay"><div class="duskDarken"></div><div class="duskFog"></div><div class="sunriseGlow"></div><div class="sunDisc"></div><div class="dayCloud dc1"></div><div class="dayCloud dc2"></div><div class="sunRay sunRay1"></div><div class="sunRay sunRay2"></div><div class="bird b1"></div><div class="bird b2"></div><div class="dayMote dm1"></div><div class="dayMote dm2"></div><div class="dayMote dm3"></div><div class="transLabel"></div></div>
 <div id="night-overlay"><div class="duskClouds dc1"></div><div class="duskClouds dc2"></div><div class="moonGlow"></div><div class="bat bt1"></div><div class="bat bt2"></div><div class="nightFog"></div><div class="transLabel"></div></div>
-<div id="verbadge">v3.29.0</div>
+<div id="verbadge">v3.29.1</div>
 
 <script>
 const ROLES = [
@@ -2669,6 +2669,36 @@ function vampirePendingWin(){
   finally{ G.alive[v]=true; G.winner=_w; }
   return win;
 }
+// ตอนเช้าถ้ายังมีพิษแวมไพร์ค้างอยู่ และการตายของคนนั้นจะทำให้ผลชนะเปลี่ยน
+// อย่าเพิ่งประกาศผล — ปล่อยให้เล่นต่อจนพิษออกฤทธิ์ตอนหมดเวลาโหวต (2026-12-02)
+// เช่น หมาป่าเสมอยู่แต่หมาป่าตัวหนึ่งโดนกัด — พอมันตาย ฝูงก็ไม่ถึงครึ่งอีกต่อไป
+function pendingBiteChangesWin(){
+  if(!G || G.vampireVictim==null || !G.alive[G.vampireVictim]) return false;
+  const v=G.vampireVictim;
+  const _w=G.winner;
+  G.winner=null;
+  const nowWin=!!checkWin(), nowWinner=G.winner;
+  G.winner=_w;
+  if(!nowWin) return false;                       // ยังไม่มีใครชนะอยู่แล้ว ไม่ต้องยื้อ
+  // คนที่จะตายไปด้วยกัน: เหยื่อ + คู่รักที่ยังอยู่ ไล่ต่อเป็นทอด ๆ
+  const dying=[v];
+  for(let g=0;g<20;g++){
+    let grew=false;
+    (G.loverPairs||[]).forEach(pr=>{
+      if(pr.some(x=>dying.indexOf(x)>=0)) pr.forEach(x=>{ if(G.alive[x]&&dying.indexOf(x)<0){ dying.push(x); grew=true; } });
+    });
+    if(!grew) break;
+  }
+  // บทบาทที่ตายแล้วผลยังพลิกได้อีก (นายพรานยิงสวน / หนุ่มถึกอาจรอด / ผู้วายชนม์) — ยื้อไว้ก่อน
+  if(dying.some(i=>['hunter','toughguy','deceased'].indexOf(effRole(i))>=0)) return true;
+  const snap=dying.map(i=>G.alive[i]);
+  dying.forEach(i=>{G.alive[i]=false;});
+  G.winner=null;
+  const afterWin=!!checkWin(), afterWinner=G.winner;
+  dying.forEach((i,k)=>{G.alive[i]=snap[k];});
+  G.winner=_w;
+  return !afterWin || afterWinner!==nowWinner;
+}
 function enterDay(){
   ACT=[];
   G.protectPrev=G.protectThis; G.protectThis=null;
@@ -2679,7 +2709,10 @@ function enterDay(){
   const _regularDeaths=G.deaths.filter(i=>!_toughDeathNames.includes(S.players[i].name));
   const _woundedNow=G.toughDieNext!=null?[S.players[G.toughDieNext].name]:[];
   G.banner={type:'morning',deaths:_regularDeaths,converts:[...(G.justConverts||[])],toughDeaths:_toughDeathNames,wounded:_woundedNow};
-  G.phase=checkWin()?'over':'day';
+  const _holdForBite=pendingBiteChangesWin();   // ต้องเรียกก่อน checkWin() จริง — ข้างในกู้ค่า G.winner คืนให้เอง
+  G.winner=null;
+  G.phase=(checkWin() && !_holdForBite)?'over':'day';
+  if(G.phase!=='over') G.winner=null;            // ยื้อผลไว้ อย่าให้เหลือผู้ชนะค้าง
   if(G.phase==='over'){ resetPhaseTransitionVisuals(); playWinSound(); render(); stopTimer(); return; }
   playPhaseTransition('day',()=>{
     if(vampirePendingWin() && resolveVampireVictimNow()) return;   // จบตั้งแต่เช้า ไม่ต้องรอหมดเวลาโหวต
