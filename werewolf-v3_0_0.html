@@ -258,6 +258,9 @@
   .st-prow.win .st-nm{color:#f0d486}
   .st-win{flex:0 0 auto;font-size:12px}
   .st-del{margin-top:8px}
+  .st-chip.st-mc{color:#f0d486;border-color:rgba(224,184,74,.45)}
+  .st-mcrow{border-bottom:1px dashed var(--line);padding-bottom:7px;margin-bottom:3px}
+  .st-mcrow .st-nm{color:#f0d486}
   .preset-list{display:flex;flex-direction:column;gap:7px;margin-bottom:10px}
   .preset-row{display:flex;align-items:center;gap:8px;background:rgba(10,14,38,.5);border:1px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer}
   .preset-row.on{border-color:rgba(224,184,74,.65);background:rgba(224,184,74,.12)}
@@ -730,7 +733,7 @@
 <div id="fade-overlay"></div>
 <div id="sunrise-overlay"><div class="duskDarken"></div><div class="duskFog"></div><div class="sunriseGlow"></div><div class="sunDisc"></div><div class="dayCloud dc1"></div><div class="dayCloud dc2"></div><div class="sunRay sunRay1"></div><div class="sunRay sunRay2"></div><div class="bird b1"></div><div class="bird b2"></div><div class="dayMote dm1"></div><div class="dayMote dm2"></div><div class="dayMote dm3"></div><div class="transLabel"></div></div>
 <div id="night-overlay"><div class="duskClouds dc1"></div><div class="duskClouds dc2"></div><div class="moonGlow"></div><div class="bat bt1"></div><div class="bat bt2"></div><div class="nightFog"></div><div class="transLabel"></div></div>
-<div id="verbadge">v3.28.1</div>
+<div id="verbadge">v3.28.2</div>
 
 <script>
 const ROLES = [
@@ -1217,6 +1220,7 @@ th:{
   statsPeople:'คน', statsNights:'คืน', statsDeleteGame:'ลบเกมนี้',
   statsBackup:'สำรองข้อมูล', statsExport:'ส่งออกไฟล์', statsImport:'นำเข้าไฟล์',
   statsBackupHint:'ข้อมูลเก็บไว้ในเครื่องนี้เท่านั้น — ล้างข้อมูลเบราว์เซอร์หรือเปลี่ยนเครื่องแล้วจะหาย ส่งออกเก็บไว้เป็นระยะ',
+  statsTopMc:'เป็นพิธีกรบ่อยสุด', statsMc:'พิธีกร', statsMcCount:'เป็นพิธีกร', statsMcOnly:'เป็นพิธีกรอย่างเดียว ยังไม่เคยลงเล่น',
   statsExportFail:'ส่งออกไม่สำเร็จ', statsImportFail:'ไฟล์ไม่ถูกต้อง', statsImportOk:'นำเข้าแล้ว {n} เกม', presetName:'ชุด {n} คน', savePresetBtn:'⭐ บันทึกชุดนี้เป็นชุดของฉัน', savedPresetBtn:'⭐ บันทึกแล้ว — แตะเพื่อลบ',
 
   // ===== viewSetup =====
@@ -1539,6 +1543,7 @@ en:{
   statsPeople:'players', statsNights:'nights', statsDeleteGame:'Delete this game',
   statsBackup:'Backup', statsExport:'Export file', statsImport:'Import file',
   statsBackupHint:'Stats live on this device only — clearing browser data or switching devices loses them. Export now and then.',
+  statsTopMc:'Most often moderator', statsMc:'moderator', statsMcCount:'moderated', statsMcOnly:'moderator only \u2014 has not played yet',
   statsExportFail:'Export failed', statsImportFail:'Invalid file', statsImportOk:'Imported {n} games', presetName:'{n}-player set', savePresetBtn:'⭐ Save as my set', savedPresetBtn:'⭐ Saved — tap to remove',
 
   players:'👥 Players', playerPlaceholder:'Enter names… Separate with commas.', add:'Add',
@@ -1797,6 +1802,8 @@ function recordGameResult(){
   const cultOn=S.players.some((p,i)=>G.alive[i]&&effRole(i)==='cultleader');
   const rec={id:Date.now(),mode:S.cardMode?'card':(S.noMod?'nomod':'mod'),
     winner:G.winner,nights:G.nightNo||0,days:G.dayNo||0,players:[]};
+  const mi=S.players.findIndex(p=>p.role==='moderator');
+  if(mi>=0) rec.mc=S.players[mi].name;     // พิธีกรไม่ได้รับบทบาท แต่เก็บชื่อไว้ดูว่าปกติใครดำเนินเกม
   S.players.forEach((p,i)=>{
     if(!p.role||p.role==='moderator') return;
     const endRole=effRole(i), team=teamOf(i);
@@ -1826,15 +1833,22 @@ function deleteGame(id){
 // รวมชื่อ: เขียนทับชื่อเดิมในทุกเกมที่บันทึกไว้
 function mergePlayerNames(fromKey,toName){
   const all=loadGames();
-  all.forEach(g=>(g.players||[]).forEach(e=>{ if(pkey(e.name)===fromKey) e.name=toName; }));
+  all.forEach(g=>{
+    if(g.mc&&pkey(g.mc)===fromKey) g.mc=toName;
+    (g.players||[]).forEach(e=>{ if(pkey(e.name)===fromKey) e.name=toName; });
+  });
   saveGames(all);
 }
 function buildStats(){
   const games=loadGames(), P={}, R={};
   games.forEach(g=>{
+    if(g.mc){
+      const mk=pkey(g.mc);
+      if(mk){ const m=P[mk]||(P[mk]={key:mk,name:g.mc,games:0,wins:0,alive:0,voted:0,d1:0,mc:0,fac:{},role:{}}); m.mc++; }
+    }
     (g.players||[]).forEach(e=>{
       const k=pkey(e.name); if(!k) return;
-      const p=P[k]||(P[k]={key:k,name:e.name,games:0,wins:0,alive:0,voted:0,d1:0,fac:{},role:{}});
+      const p=P[k]||(P[k]={key:k,name:e.name,games:0,wins:0,alive:0,voted:0,d1:0,mc:0,fac:{},role:{}});
       p.name=e.name; p.games++; if(e.won)p.wins++;
       if(e.alive)p.alive++;
       if(e.dn!=null&&e.dp==='day')p.voted++;
@@ -4627,15 +4641,19 @@ function viewStatsRank(st){
     .sort(rankBy('wins','games'));
   const WIN=p=>`${p.wins} ${T('statsWins')}`;
   const SUB=p=>`${p.games} ${T('statsGamesShort')} \u00b7 ${pct(p.wins,p.games)}%`;
-  let html=mk('\ud83c\udfc6 '+T('statsTopWins'),all.slice().sort(rankBy('wins','games')),WIN,SUB);
+  const played=all.filter(p=>p.games>0);
+  let html=mk('\ud83c\udfc6 '+T('statsTopWins'),played.slice().sort(rankBy('wins','games')),WIN,SUB);
   html+=mk('\ud83c\udfae '+T('statsTopPlayed'),
-    all.slice().sort((a,b)=>(b.games-a.games)||(b.wins-a.wins)||String(a.name).localeCompare(String(b.name))),
+    played.slice().sort((a,b)=>(b.games-a.games)||(b.wins-a.wins)||String(a.name).localeCompare(String(b.name))),
     p=>`${p.games} ${T('statsGamesShort')}`, p=>`${T('statsWins')} ${p.wins} \u00b7 ${pct(p.wins,p.games)}%`);
   html+=mk('\ud83d\udc3a '+T('statsTopWolf'),facTop('wolf'),WIN,SUB);
   html+=mk('\ud83d\udee1\ufe0f '+T('statsTopVillage'),facTop('village'),WIN,SUB);
   html+=mk('\ud83d\udc80 '+T('statsTopFirstOut'),
     all.filter(p=>p.d1>0).sort((a,b)=>(b.d1-a.d1)||(b.games-a.games)),
     p=>`${p.d1} ${T('statsTimes')}`, p=>`${p.games} ${T('statsGamesShort')}`);
+  html+=mk('\ud83c\udf99\ufe0f '+T('statsTopMc'),
+    all.filter(p=>p.mc>0).sort((a,b)=>(b.mc-a.mc)||String(a.name).localeCompare(String(b.name))),
+    p=>`${p.mc} ${T('statsTimes')}`, p=>`${p.games} ${T('statsGamesShort')}`);
   const roles=statsList(st.R).sort((a,b)=>(b.g-a.g)||(b.w-a.w));
   html+=`<div class="card"><p class="section-label">\ud83c\udfad ${T('statsRoles')}</p><div class="st-rows">${
     roles.map(r=>`<div class="st-row tap" data-statsrole="${r.id}"><span class="st-ic">${remj(r.id)}</span><span class="st-nm">${esc(rname(r.id))}</span><span class="st-main">${r.g} ${T('statsTimes')}</span><span class="st-sub2">${T('statsWinPct')} ${pct(r.w,r.g)}% \u203a</span></div>`).join('')}</div></div>`;
@@ -4655,7 +4673,7 @@ function viewStatsRole(st){
 function viewStatsPlayers(st){
   const all=statsList(st.P).sort((a,b)=>(b.games-a.games)||(b.wins-a.wins)||String(a.name).localeCompare(String(b.name)));
   return `<div class="card"><p class="section-label">${T('statsTabPlayers')} (${all.length})</p><div class="st-rows">${
-    all.map(p=>`<div class="st-row tap" data-statsplayer="${p.key}"><span class="st-nm">${esc(p.name)}</span><span class="st-main">${p.games} ${T('statsGamesShort')}</span><span class="st-sub2">${T('statsWins')} ${p.wins} \u00b7 ${pct(p.wins,p.games)}% \u203a</span></div>`).join('')}</div></div>`;
+    all.map(p=>`<div class="st-row tap" data-statsplayer="${p.key}"><span class="st-nm">${esc(p.name)}${p.mc>0?' \ud83c\udf99\ufe0f':''}</span><span class="st-main">${p.games} ${T('statsGamesShort')}</span><span class="st-sub2">${p.games>0?`${T('statsWins')} ${p.wins} \u00b7 ${pct(p.wins,p.games)}%`:T('statsMcOnly')} \u203a</span></div>`).join('')}</div></div>`;
 }
 function viewStatsPlayer(st){
   const p=st.P[S.statsPlayer];
@@ -4676,13 +4694,13 @@ function viewStatsPlayer(st){
   const roles=Object.keys(p.role).sort((a,b)=>(p.role[b].g-p.role[a].g)||(p.role[b].w-p.role[a].w));
   return `<div class="card">
     <div class="st-head"><span class="st-headic">\ud83d\udc64</span><div><div class="st-headnm">${esc(p.name)}</div>
-      <div class="st-headsub">${p.games} ${T('statsGamesShort')} \u00b7 ${T('statsWins')} ${p.wins} \u00b7 ${pct(p.wins,p.games)}%</div></div></div>
-    <div class="st-chips"><span class="st-chip">${T('statsSurvived')} ${pct(p.alive,p.games)}%</span><span class="st-chip">${T('statsVotedOut')} ${p.voted}</span><span class="st-chip">${T('statsFirstOut')} ${p.d1}</span></div>
+      <div class="st-headsub">${p.games>0?`${p.games} ${T('statsGamesShort')} \u00b7 ${T('statsWins')} ${p.wins} \u00b7 ${pct(p.wins,p.games)}%`:`\ud83c\udf99\ufe0f ${T('statsMcOnly')}`}</div></div></div>
+    <div class="st-chips">${p.games>0?`<span class="st-chip">${T('statsSurvived')} ${pct(p.alive,p.games)}%</span><span class="st-chip">${T('statsVotedOut')} ${p.voted}</span><span class="st-chip">${T('statsFirstOut')} ${p.d1}</span>`:''}${p.mc>0?`<span class="st-chip st-mc">\ud83c\udf99\ufe0f ${T('statsMcCount')} ${p.mc}</span>`:''}</div>
   </div>
-  <div class="card"><p class="section-label">\u2694\ufe0f ${T('statsByFaction')}</p><div class="st-rows">${
+  ${p.games===0?'':`<div class="card"><p class="section-label">\u2694\ufe0f ${T('statsByFaction')}</p><div class="st-rows">${
     facs.map(f=>`<div class="st-row"><span class="st-nm">${facLabel(f)}</span><span class="st-main">${p.fac[f].g} ${T('statsGamesShort')}</span><span class="st-sub2">${T('statsWins')} ${p.fac[f].w} \u00b7 ${pct(p.fac[f].w,p.fac[f].g)}%</span></div>`).join('')}</div></div>
   <div class="card"><p class="section-label">\ud83c\udfad ${T('statsByRole')}</p><div class="st-rows">${
-    roles.map(id=>`<div class="st-row tap" data-statsrole="${id}"><span class="st-ic">${remj(id)}</span><span class="st-nm">${esc(rname(id))}</span><span class="st-main">${p.role[id].g} ${T('statsTimes')}</span><span class="st-sub2">${T('statsWins')} ${p.role[id].w} \u00b7 ${pct(p.role[id].w,p.role[id].g)}% \u203a</span></div>`).join('')}</div></div>
+    roles.map(id=>`<div class="st-row tap" data-statsrole="${id}"><span class="st-ic">${remj(id)}</span><span class="st-nm">${esc(rname(id))}</span><span class="st-main">${p.role[id].g} ${T('statsTimes')}</span><span class="st-sub2">${T('statsWins')} ${p.role[id].w} \u00b7 ${pct(p.role[id].w,p.role[id].g)}% \u203a</span></div>`).join('')}</div></div>`}
   <button class="btn block ghost" id="statsMergeBtn">\ud83d\udd17 ${T('statsMergeBtn')}</button>
   <button class="btn block ghost" id="statsPlayerBack">\u2190 ${T('back')}</button>`;
 }
@@ -4695,7 +4713,8 @@ function viewStatsGames(st){
       const head=`<div class="st-row tap" data-statsgame="${g.id}"><span class="st-nm">${gameDate(g.id)} \u00b7 ${g.players.length} ${T('statsPeople')}</span><span class="st-main">${MODE[g.mode]||''} ${winnerEmj(g.winner)} ${esc(winnerLabel(g.winner))}</span><span class="st-sub2">${g.nights} ${T('statsNights')} ${open?'\u25be':'\u203a'}</span></div>`;
       if(!open) return head;
       const roster=g.players.slice().sort((a,b)=>(b.won?1:0)-(a.won?1:0)).map(e=>`<div class="st-prow ${e.won?'win':''}"><span class="st-ic">${remj(e.endRole||e.role)}</span><span class="st-nm">${esc(e.name)}${e.alive?'':' \ud83d\udc80'}${e.lover?' \ud83d\udc9e':''}</span><span class="st-sub2">${esc(rname(e.role))}${(e.endRole&&e.endRole!==e.role)?' \u2192 '+esc(rname(e.endRole)):''}</span><span class="st-win">${e.won?'\ud83c\udfc6':''}</span></div>`).join('');
-      return head+`<div class="st-detail">${roster}<button class="btn block ghost st-del" data-statsdel="${g.id}">\ud83d\uddd1 ${T('statsDeleteGame')}</button></div>`;
+      const mcRow=g.mc?`<div class="st-prow st-mcrow"><span class="st-ic">\ud83c\udf99\ufe0f</span><span class="st-nm">${esc(g.mc)}</span><span class="st-sub2">${T('statsMc')}</span><span class="st-win"></span></div>`:'';
+      return head+`<div class="st-detail">${mcRow}${roster}<button class="btn block ghost st-del" data-statsdel="${g.id}">\ud83d\uddd1 ${T('statsDeleteGame')}</button></div>`;
     }).join('')}</div></div>
   <div class="card"><p class="section-label">\ud83d\udcbe ${T('statsBackup')}</p>
     <button class="btn block ghost" id="statsExport">\ud83d\udce4 ${T('statsExport')}</button>
