@@ -739,7 +739,7 @@
 <div id="fade-overlay"></div>
 <div id="sunrise-overlay"><div class="duskDarken"></div><div class="duskFog"></div><div class="sunriseGlow"></div><div class="sunDisc"></div><div class="dayCloud dc1"></div><div class="dayCloud dc2"></div><div class="sunRay sunRay1"></div><div class="sunRay sunRay2"></div><div class="bird b1"></div><div class="bird b2"></div><div class="dayMote dm1"></div><div class="dayMote dm2"></div><div class="dayMote dm3"></div><div class="transLabel"></div></div>
 <div id="night-overlay"><div class="duskClouds dc1"></div><div class="duskClouds dc2"></div><div class="moonGlow"></div><div class="bat bt1"></div><div class="bat bt2"></div><div class="nightFog"></div><div class="transLabel"></div></div>
-<div id="verbadge">v3.30.1</div>
+<div id="verbadge">v3.30.2</div>
 
 <script>
 /* กันจอว่าง (v3.30.1) — สคริปต์หลักอยู่ใน <script> ถัดไป (~27MB)
@@ -4737,7 +4737,7 @@ function viewMenu(){
 function viewStats(){
   const st=buildStats(), n=st.games.length, tab=S.statsTab||'rank';
   let body='';
-  if(!n) body=`<div class="card"><p class="st-empty">${T('statsEmpty')}</p></div>`;
+  if(!n) body=`<div class="card"><p class="st-empty">${T('statsEmpty')}</p></div>${statsBackupCard()}`;
   else if(S.statsRole) body=viewStatsRole(st);
   else if(S.statsPlayer) body=viewStatsPlayer(st);
   else if(tab==='players') body=viewStatsPlayers(st);
@@ -4846,7 +4846,12 @@ function viewStatsGames(st){
       const logBtn=hasLog?`<button class="btn block ghost st-logbtn" data-statslog="${g.id}">\ud83d\udcdc ${T('statsTimeline')} ${showLog?'\u25be':'\u25b8'}</button>`:'';
       return head+`<div class="st-detail">${mcRow}${roster}${logBtn}${logHTML}<button class="btn block ghost st-del" data-statsdel="${g.id}">\ud83d\uddd1 ${T('statsDeleteGame')}</button></div>`;
     }).join('')}</div></div>
-  <div class="card"><p class="section-label">\ud83d\udcbe ${T('statsBackup')}</p>
+  ${statsBackupCard()}`;
+}
+// การ์ดสำรองข้อมูล — ใช้ทั้งในแท็บเกม และหน้าว่างตอนยังไม่มีเกม
+// (เครื่องใหม่ต้องนำเข้าไฟล์ได้แม้ยังไม่เคยเล่น — v3.30.2)
+function statsBackupCard(){
+  return `<div class="card"><p class="section-label">\ud83d\udcbe ${T('statsBackup')}</p>
     <button class="btn block ghost" id="statsExport">\ud83d\udce4 ${T('statsExport')}</button>
     <button class="btn block ghost" id="statsImport">\ud83d\udce5 ${T('statsImport')}</button>
     <input type="file" id="statsFile" accept="application/json,.json" style="display:none">
@@ -4888,7 +4893,8 @@ function viewSettings(){
       </div>
     </div>
     <div class="card" style="margin-top:14px">
-      <button class="btn ghost block" id="viewTutorialAgain">${T('viewTutorialAgain')}</button>
+      <button class="btn ghost block" id="setStatsBtn">\ud83d\udcca ${T('statsTitle')}</button>
+      <button class="btn ghost block" id="viewTutorialAgain" style="margin-top:9px">${T('viewTutorialAgain')}</button>
     </div>
     <div class="card" style="margin-top:14px">
       <div class="set-row"><span class="set-label">\ud83c\udff7\ufe0f ${T('appVersion')}</span><b class="set-ver">${esc(appVer())}</b></div>
@@ -5441,6 +5447,7 @@ function bind(){
   }
   if(S.screen==='settings'){
     const b=$('setBack'); if(b) b.onclick=()=>{fadeTransition(()=>{S.screen='menu';S.verMsg=null;render();},250);};
+    const ssb=$('setStatsBtn'); if(ssb) ssb.onclick=()=>{haptic('light');S.verMsg=null;S._statsBack='settings';S.screen='stats';S.statsTab='rank';S.statsPlayer=null;S.statsRole=null;S.statsGame=null;S.statsMerge=null;S.statsLog=null;render();};
     const scu=$('setCheckUpd'); if(scu) scu.onclick=()=>{haptic('light');checkForUpdate(true);};
     const sup=$('setUpdate'); if(sup) sup.onclick=()=>{haptic('medium');applyUpdate();};
     document.querySelectorAll('[data-lang]').forEach(el=>el.onclick=()=>setLang(el.dataset.lang));
