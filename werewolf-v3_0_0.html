@@ -950,7 +950,7 @@
 <div id="fade-overlay"></div>
 <div id="sunrise-overlay"><div class="duskDarken"></div><div class="duskFog"></div><div class="sunriseGlow"></div><div class="sunDisc"></div><div class="dayCloud dc1"></div><div class="dayCloud dc2"></div><div class="sunRay sunRay1"></div><div class="sunRay sunRay2"></div><div class="bird b1"></div><div class="bird b2"></div><div class="dayMote dm1"></div><div class="dayMote dm2"></div><div class="dayMote dm3"></div><div class="transLabel"></div></div>
 <div id="night-overlay"><div class="duskClouds dc1"></div><div class="duskClouds dc2"></div><div class="moonGlow"></div><div class="bat bt1"></div><div class="bat bt2"></div><div class="nightFog"></div><div class="transLabel"></div></div>
-<div id="verbadge">v3.30.6</div>
+<div id="verbadge">v3.30.7</div>
 
 <script>
 /* กันจอว่าง (v3.30.1) — สคริปต์หลักอยู่ใน <script> ถัดไป (~27MB)
@@ -1507,7 +1507,9 @@ th:{
   wcDeleteYes:'ลบเกมนี้', wcMore:'ตัวเลือกเพิ่มเติม', wcFilterAll:'ทั้งหมด', wcPlayersUnit:'คน', wcNightsUnit:'คืน', wcPeriod7:'7 วัน', wcPeriod30:'30 วัน', wcNoMatches:'ไม่มีเกมที่ตรงกับตัวกรอง',
   wcShare:'📤 แชร์', wcShareCard:'สร้างภาพสำหรับแชร์', wcSizeSquare:'จัตุรัส 1:1', wcSizePost:'โพสต์ 4:5', wcSizeStory:'สตอรี่ 9:16',
   wcSaveImage:'💾 บันทึกภาพ', wcShareImage:'📤 แชร์ภาพ', wcRendering:'กำลังสร้างภาพ…', wcShareFail:'สร้างภาพไม่สำเร็จ',
-  wcShareSaved:'บันทึกภาพแล้ว', wcPickAvatar:'ทั้งสองชื่อมีรูปโปรไฟล์ — จะเก็บรูปไหนไว้', wcPickKeep:'เก็บรูปนี้', wcClose:'ปิด', wcSurvivalRate:'อัตรารอดชีวิต', wcVictoryBanner:'ผู้ชนะ',
+  wcShareSaved:'บันทึกภาพแล้ว', wcPickAvatar:'ทั้งสองชื่อมีรูปโปรไฟล์ — จะเก็บรูปไหนไว้', wcPickKeep:'เก็บรูปนี้', wcMergeSameGame:'เคยอยู่เกมเดียวกัน',
+  wcMergeBlocked:'รวมไม่ได้ — สองชื่อนี้เคยอยู่ในเกมเดียวกัน ถ้ารวมสถิติเกมนั้นจะถูกนับสองรอบ',
+  wcAvatarDropped:'⚠️ พื้นที่เก็บเต็ม — ลบรูปโปรไฟล์ {n} รูปเพื่อรักษาประวัติเกมไว้ครบ', wcGotIt:'รับทราบ', wcClose:'ปิด', wcSurvivalRate:'อัตรารอดชีวิต', wcVictoryBanner:'ผู้ชนะ',
 
   beggarEnd:'\ud83c\udfc1 เมื่อยาจกชนะ', beggarEndStop:'จบเกมทันที', beggarEndCont:'เล่นต่อ',
   beggarEndStopDesc:'พอยาจกชนะ เกมจบทันที ยาจกเป็นผู้ชนะแต่ผู้เดียว',
@@ -1872,7 +1874,9 @@ en:{
   wcDeleteYes:'Delete match', wcMore:'More options', wcFilterAll:'All', wcPlayersUnit:'players', wcNightsUnit:'nights', wcPeriod7:'7 days', wcPeriod30:'30 days', wcNoMatches:'No match fits that filter',
   wcShare:'📤 Share', wcShareCard:'Create a share image', wcSizeSquare:'Square 1:1', wcSizePost:'Post 4:5', wcSizeStory:'Story 9:16',
   wcSaveImage:'💾 Save image', wcShareImage:'📤 Share image', wcRendering:'Rendering…', wcShareFail:'Could not create the image',
-  wcShareSaved:'Image saved', wcPickAvatar:'Both names have a photo — which one do you want to keep?', wcPickKeep:'Keep this photo', wcClose:'Close', wcSurvivalRate:'Survival rate', wcVictoryBanner:'Winner',
+  wcShareSaved:'Image saved', wcPickAvatar:'Both names have a photo — which one do you want to keep?', wcPickKeep:'Keep this photo', wcMergeSameGame:'played the same game',
+  wcMergeBlocked:'Cannot merge — these two names appear in the same game, so merging would double-count it',
+  wcAvatarDropped:'⚠️ Storage was full — {n} profile photo(s) were removed to keep the full game history', wcGotIt:'Got it', wcClose:'Close', wcSurvivalRate:'Survival rate', wcVictoryBanner:'Winner',
 
   beggarEnd:'\ud83c\udfc1 When the Beggar wins', beggarEndStop:'End the game', beggarEndCont:'Keep playing',
   beggarEndStopDesc:'The game ends immediately and the Beggar is the only winner.',
@@ -2138,25 +2142,113 @@ function customSetup(n){
 // เก็บแยกคีย์จาก ww_games โดยเจตนา: saveGames() ตัดเกมเก่าทิ้งเมื่อพื้นที่เต็ม
 // ถ้าเอารูปไปรวมคีย์เดียวกัน รูปใหญ่รูปเดียวจะทำให้ประวัติเกมหายยกชุด
 const AV_KEY='ww_avatars';
-let _AV=null;
+const AV_DB='ww_av', AV_STORE='av';
+// v3.30.7 — รูปโปรไฟล์ย้ายไปอยู่ใน IndexedDB ซึ่งมีโควตาคนละก้อนกับ localStorage
+// เหตุผล: localStorage ใช้โควตาร่วมกันทั้ง origin การเก็บรูปไว้ที่นั่นจึงเบียดพื้นที่ของประวัติเกมโดยตรง
+// แม้คนละคีย์ และ saveGames() จะตัดเกมเก่าทิ้งเมื่อเต็ม — ประวัติเกมสร้างใหม่ไม่ได้ รูปสร้างใหม่ได้
+let _AV=null, _avDB=null, _avIDB=false, _avDropped=0;
 function avatars(){
   if(_AV) return _AV;
   try{ const o=JSON.parse(localStorage.getItem(AV_KEY)||'{}'); _AV=(o&&typeof o==='object'&&!Array.isArray(o))?o:{}; }
   catch(e){ _AV={}; }
   return _AV;
 }
-function saveAvatars(){
+function avTx(mode){
+  if(!_avDB) return null;
+  try{ return _avDB.transaction(AV_STORE,mode).objectStore(AV_STORE); }catch(e){ return null; }
+}
+function avReq(fn){
+  return new Promise(res=>{
+    const st=avTx(fn.mode);
+    if(!st){ res(fn.fail); return; }
+    let rq;
+    try{ rq=fn.run(st); }catch(e){ res(fn.fail); return; }
+    rq.onsuccess=()=>res(fn.ok?fn.ok(rq):true);
+    rq.onerror=()=>{ try{ rq.transaction.abort(); }catch(e){} res(fn.fail); };
+  });
+}
+const avPut=(k,v)=>avReq({mode:'readwrite',fail:false,run:st=>st.put(v,k)});
+const avDel=k   =>avReq({mode:'readwrite',fail:false,run:st=>st.delete(k)});
+function avAll(){
+  return new Promise(res=>{
+    const st=avTx('readonly');
+    if(!st){ res(null); return; }
+    const out={};
+    let rq;
+    try{ rq=st.openCursor(); }catch(e){ res(null); return; }
+    rq.onsuccess=()=>{ const c=rq.result; if(!c){ res(out); return; } out[c.key]=c.value; c.continue(); };
+    rq.onerror=()=>res(null);
+  });
+}
+function avOpenDB(){
+  return new Promise(res=>{
+    let done=false;
+    const fin=v=>{ if(!done){ done=true; res(v); } };
+    try{
+      if(!window.indexedDB){ fin(null); return; }
+      const rq=indexedDB.open(AV_DB,1);
+      rq.onupgradeneeded=()=>{ try{ rq.result.createObjectStore(AV_STORE); }catch(e){} };
+      rq.onsuccess=()=>fin(rq.result);
+      rq.onerror=()=>fin(null);
+      rq.onblocked=()=>fin(null);
+      setTimeout(()=>fin(null),4000);   // เครื่องที่ IndexedDB ค้าง ถือว่าไม่มี
+    }catch(e){ fin(null); }
+  });
+}
+// เรียกครั้งเดียวตอนเปิดแอป: ย้ายรูปเก่าจาก localStorage เข้า IndexedDB แล้วคืนพื้นที่ให้ประวัติเกม
+function avInit(){
+  const ls=avatars();
+  return avOpenDB().then(db=>{
+    if(!db) return false;
+    _avDB=db; _avIDB=true;
+    return avAll().then(fromDB=>{
+      if(!fromDB){ _avIDB=false; _avDB=null; return false; }
+      const lsKeys=Object.keys(ls);
+      const jobs=[];
+      lsKeys.forEach(k=>{ if(!fromDB[k]){ fromDB[k]=ls[k]; jobs.push(avPut(k,ls[k])); } });
+      return Promise.all(jobs).then(res=>{
+        _AV=fromDB;
+        // ลบคีย์เดิมก็ต่อเมื่อย้ายสำเร็จทุกรูป — ถ้ามีรูปไหนเขียนไม่ลง เก็บของเดิมไว้ก่อน
+        if(lsKeys.length && res.every(x=>x!==false)){ try{ localStorage.removeItem(AV_KEY); }catch(e){} }
+        return true;
+      });
+    });
+  }).catch(()=>false);
+}
+function saveAvatarsLS(){
   try{ localStorage.setItem(AV_KEY,JSON.stringify(_AV||{})); return true; }
   catch(e){ return false; }
 }
-function avatarOf(key){ const a=avatars(); return (key&&a[key])?a[key]:null; }
-function setAvatar(key,dataUrl){
+// เขียนแม้งทั้งก้อน — ใช้ตอนรวมชื่อ / นำเข้าไฟล์สำรอง
+function saveAvatars(){
+  if(!_avIDB) return saveAvatarsLS();
   const a=avatars();
-  const prev=a[key];
+  Object.keys(a).forEach(k=>{ avPut(k,a[k]); });
+  return true;
+}
+function avatarOf(key){ const a=avatars(); return (key&&a[key])?a[key]:null; }
+// คืน Promise<boolean> — false = พื้นที่ไม่พอ รูปเดิมและประวัติเกมคงเดิมทุกอย่าง
+function setAvatar(key,dataUrl){
+  const a=avatars(), prev=a[key];
+  const rollback=()=>{ if(prev===undefined) delete a[key]; else a[key]=prev; };
   if(dataUrl) a[key]=dataUrl; else delete a[key];
-  if(saveAvatars()) return true;
-  if(prev===undefined) delete a[key]; else a[key]=prev;   // ย้อนกลับให้หน่วยความจำตรงกับ localStorage
-  return false;
+  if(_avIDB){
+    return (dataUrl?avPut(key,dataUrl):avDel(key)).then(okk=>{ if(!okk) rollback(); return !!okk; });
+  }
+  if(saveAvatarsLS()) return Promise.resolve(true);
+  rollback();
+  return Promise.resolve(false);
+}
+// สละรูปใหญ่สุดหนึ่งรูปคืนพื้นที่ให้ประวัติเกม (ใช้เฉพาะโหมดสำรอง localStorage)
+function avShrink(){
+  const a=avatars(), keys=Object.keys(a);
+  if(!keys.length) return false;
+  let big=keys[0];
+  keys.forEach(k=>{ if(String(a[k]).length>String(a[big]).length) big=k; });
+  delete a[big]; _avDropped++;
+  try{ localStorage.setItem(AV_KEY,JSON.stringify(a)); }
+  catch(e){ try{ localStorage.removeItem(AV_KEY); }catch(e2){} }
+  return true;
 }
 // สีประจำผู้เล่น — คงที่ตามชื่อ ไม่สุ่มใหม่ทุกครั้งที่รีเนเดอร์
 function avHue(key){
@@ -2208,9 +2300,12 @@ function loadGames(){
 }
 function saveGames(a){
   let list=a.slice(-500);
-  for(let t=0;t<8;t++){
+  for(let t=0;t<16;t++){
     try{ localStorage.setItem('ww_games',JSON.stringify(list)); return true; }
-    catch(e){                                  // พื้นที่เต็ม — ตัดเกมเก่าสุดออกครึ่งหนึ่งแล้วลองใหม่
+    catch(e){
+      // v3.30.7 — ลำดับการสละ: รูปโปรไฟล์ก่อนเสมอ เพราะถ่ายใหม่ได้ แต่ประวัติเกมที่เล่นไปแล้วสร้างใหม่ไม่ได้
+      // (โหมด IndexedDB รูปไม่ได้อยู่ใน localStorage อยู่แล้ว ขั้นนี้จึงข้ามไป)
+      if(!_avIDB && avShrink()) continue;
       if(list.length<=4) return false;
       list=list.slice(Math.ceil(list.length/2));
     }
@@ -2265,12 +2360,20 @@ function deleteGame(id){
   if(S.statsGame===id) S.statsGame=null;
   haptic('light'); playSound('removeRole'); render();
 }
+// สองชื่อนี้เคยอยู่ในเกมเดียวกันหรือไม่ — ถ้าเคย รวมแล้วเกมนั้นจะถูกนับสองรอบ (v3.30.7)
+function mergeConflict(fromKey,toKey){
+  if(!fromKey||!toKey||fromKey===toKey) return false;
+  return loadGames().some(g=>{
+    const ks=(g.players||[]).map(e=>pkey(e.name));
+    return ks.indexOf(fromKey)>=0 && ks.indexOf(toKey)>=0;
+  });
+}
 // รวมชื่อ: เขียนทับชื่อเดิมในทุกเกมที่บันทึกไว้
 function mergePlayerNames(fromKey,toName,keepFromAvatar){
   // รูปโปรไฟล์: ถ้าชื่อปลายทางยังไม่มีรูป ให้ย้ายรูปของชื่อเก่ามาใช้ (หรือเมื่อผู้ใช้เลือกไว้)
   const toKey=pkey(toName), av=avatars(), from=av[fromKey];
   if(from && (keepFromAvatar || !av[toKey])) av[toKey]=from;
-  if(fromKey!==toKey) delete av[fromKey];
+  if(fromKey!==toKey){ delete av[fromKey]; if(_avIDB) avDel(fromKey); }
   saveAvatars();
   const all=loadGames();
   all.forEach(g=>{
@@ -5608,6 +5711,7 @@ function viewStats(){
   return `<div class="screen-pad">
     <button class="exitbtn" id="statsBack" style="border-color:rgba(224,184,74,.5);color:#f0d486">\u2190 ${T('back')}</button>
     ${wcBrand(n||null)}
+    ${_avDropped?`<div class="wc-confirm" style="margin-bottom:10px"><b>${T('wcAvatarDropped',{n:_avDropped})}</b><div class="wc-avrow" style="max-width:none;margin-top:8px"><button class="wc-act" id="avDropOk">${T('wcGotIt')}</button></div></div>`:''}
     ${tabs}${body}
   </div>${viewAvEditor()}${viewShareModal()}`;
 }
@@ -5800,9 +5904,13 @@ function viewStatsPlayer(st){
     const others=statsList(st.P).filter(x=>x.key!==p.key).sort((a,b)=>b.games-a.games);
     return '<div class="card"><p class="section-label">🔗 '+T('statsMergeTitle',{name:esc(p.name)})+'</p>'
       +'<p class="footnote" style="margin-bottom:10px">'+T('statsMergeHint',{name:esc(p.name)})+'</p>'
-      +'<div class="wc-rows">'+(others.map(o=>'<div class="wc-row" data-statsmergefrom="'+esc(o.key)+'">'
-        +avatarHTML(o.key,o.name,28)+'<span class="wc-nm">'+esc(o.name)+'</span>'
-        +'<span class="wc-sv">'+o.games+' '+T('wcGamesUnit')+' ›</span></div>').join('')||'<p class="footnote">—</p>')+'</div>'
+      +'<div class="wc-rows">'+(others.map(o=>{
+        const bad=mergeConflict(o.key,p.key);
+        return '<div class="wc-row"'+(bad?' style="opacity:.45;cursor:not-allowed"':' data-statsmergefrom="'+esc(o.key)+'"')+'>'
+          +avatarHTML(o.key,o.name,28)+'<span class="wc-nm">'+esc(o.name)+'</span>'
+          +'<span class="wc-sv">'+(bad?T('wcMergeSameGame'):(o.games+' '+T('wcGamesUnit')+' ›'))+'</span></div>';
+      }).join('')||'<p class="footnote">—</p>')+'</div>'
+      +(S.mergeErr?'<p class="footnote" style="color:#ef9a98;margin-top:8px">'+T('wcMergeBlocked')+'</p>':'')
       +'<button class="btn block ghost" id="statsMergeCancel">'+T('cancel')+'</button></div>';
   }
   const titles=wcTitlesFor(st,p.key);
@@ -6512,6 +6620,9 @@ function bind(){
     document.querySelectorAll('[data-statsmergefrom]').forEach(el=>el.onclick=()=>{
       const from=el.dataset.statsmergefrom, me=buildStats().P[S.statsMerge];
       if(!me){ S.statsMerge=null; render(); return; }
+      // กันสถิตินับซ้ำ: สองชื่ออยู่เกมเดียวกันห้ามรวม (v3.30.7)
+      if(mergeConflict(from,me.key)){ S.mergeErr=1; haptic('error'); playSound('error'); render(); return; }
+      S.mergeErr=0;
       // มีรูปทั้งสองชื่อ — ถามก่อนว่าจะเก็บรูปไหน
       if(avatarOf(from) && avatarOf(me.key)){
         S.mergePick={from:from,to:me.key}; S.statsMerge=null; haptic('light'); render(); return;
@@ -6527,8 +6638,8 @@ function bind(){
     });
     const rbk=$('statsRoleBack'); if(rbk) rbk.onclick=()=>{S.statsRole=null;render();};
     const pbk=$('statsPlayerBack'); if(pbk) pbk.onclick=()=>{S.statsPlayer=null;render();};
-    const mbt=$('statsMergeBtn'); if(mbt) mbt.onclick=()=>{S.statsMerge=S.statsPlayer;render();};
-    const mcl=$('statsMergeCancel'); if(mcl) mcl.onclick=()=>{S.statsMerge=null;S.mergePick=null;render();};
+    const mbt=$('statsMergeBtn'); if(mbt) mbt.onclick=()=>{S.statsMerge=S.statsPlayer;S.mergeErr=0;render();};
+    const mcl=$('statsMergeCancel'); if(mcl) mcl.onclick=()=>{S.statsMerge=null;S.mergePick=null;S.mergeErr=0;render();};
     // ===== Werewolf Chronicle (v3.30.6) =====
     document.querySelectorAll('[data-statscat]').forEach(el=>el.onclick=()=>{S.statsCat=el.dataset.statscat;haptic('light');render();});
     document.querySelectorAll('[data-statssort]').forEach(el=>el.onclick=()=>{S.statsSort=el.dataset.statssort;haptic('light');render();});
@@ -6544,6 +6655,7 @@ function bind(){
       const el2=$('statsSearch');
       if(el2){ el2.focus(); try{ el2.setSelectionRange(at,at); }catch(e){} }
     };
+    const adk=$('avDropOk'); if(adk) adk.onclick=()=>{ _avDropped=0; render(); };
     const gbk=$('statsGameBack'); if(gbk) gbk.onclick=()=>{S.statsGame=null;S.statsLog=null;S.statsMenu=null;render();};
     const lgb=$('statsLogBtn'); if(lgb) lgb.onclick=()=>{S.statsLog=(S.statsLog===S.statsGame?null:S.statsGame);S.statsLogCollapsed={};haptic('light');render();};
     const mnb=$('statsMenuBtn'); if(mnb) mnb.onclick=()=>{S.statsMenu=(S.statsMenu===S.statsGame?null:S.statsGame);haptic('light');render();};
@@ -6575,7 +6687,7 @@ function bind(){
       };
     }
     const avr=$('avRemove');
-    if(avr) avr.onclick=()=>{ setAvatar(S.statsPlayer,null); haptic('light'); render(); };
+    if(avr) avr.onclick=()=>{ haptic('light'); setAvatar(S.statsPlayer,null).then(()=>render()); };
     if(S.avEdit){
       const box=$('avBox'), im=$('avImg'), zm=$('avZoom');
       const BOX=box?box.getBoundingClientRect().width:256;
@@ -6603,10 +6715,14 @@ function bind(){
         let url='';
         try{ url=avRender(_avImg,S.avEdit.scale,S.avEdit.ox,S.avEdit.oy); }catch(e){ url=''; }
         if(!url){ alert(T('wcAvatarFail')); return; }
-        const ok2=setAvatar(S.avEdit.key,url);
-        avEditClose();
-        if(!ok2) alert(T('wcAvatarQuota'));
-        haptic('light'); playSound('addRole'); render();
+        const kk=S.avEdit.key;
+        avs.disabled=true;
+        setAvatar(kk,url).then(okk=>{
+          avEditClose();
+          haptic('light');
+          if(okk) playSound('addRole'); else alert(T('wcAvatarQuota'));   // พื้นที่ไม่พอ: รูปเดิมและประวัติเกมคงเดิม
+          render();
+        });
       };
     }
     const exb=$('statsExport'); if(exb) exb.onclick=exportGames;
@@ -6847,6 +6963,8 @@ document.addEventListener('pointerdown',e=>{
   },true);
 });
 
+// v3.30.7 — ย้าย/โหลดรูปโปรไฟล์จาก IndexedDB แล้วค่อยวาดซ้ำถ้ามีอะไรเปลี่ยน
+try{ avInit().then(ch=>{ if(ch && S.screen==='stats') render(); }); }catch(e){}
 setTimeout(()=>checkForUpdate(false),3500);   // ตรวจเวอร์ชันหลังหน้าแรกวาดเสร็จ ไม่แย่งกับการเปิดแอป
 requestAnimationFrame(()=>requestAnimationFrame(render)); // รอ viewport/safe-area เซ็ตตัวก่อน bind ครั้งแรก (เหมือนทุก screen transition อื่นในไฟล์นี้) — ป้องกัน hit-test เพี้ยนตอนเปิดจาก Home Screen (PWA) ครั้งแรก
 window.addEventListener('resize',()=>{ if(S.screen==='menu') bind(); },{once:true}); // เผื่อบางเครื่อง safe-area ตั้งตัวช้ากว่า 2 frame — bind() ใหม่แบบ idempotent ไม่กระทบ state
