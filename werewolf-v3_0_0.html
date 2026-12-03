@@ -236,9 +236,7 @@
   /* === recommendation engine === */
   .recmode{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
   /* ===== Werewolf Chronicle — Premium stats dashboard (v3.30.6) ===== */
-  .wc-brand{display:flex;flex-direction:column;align-items:center;gap:0;margin:10px 0 12px;padding:16px 14px 13px;border-radius:16px;text-align:center;
-    background:linear-gradient(135deg,rgba(18,24,58,.92),rgba(10,14,38,.92));border:1px solid rgba(224,184,74,.28);
-    box-shadow:0 6px 22px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.04)}
+  .wc-brand{display:flex;flex-direction:column;align-items:center;gap:0;margin:6px 0 14px;padding:4px 10px 2px;text-align:center}
   .wc-brand .wc-logo{width:62px;height:62px;object-fit:contain;filter:drop-shadow(0 3px 10px rgba(0,0,0,.65));margin-bottom:9px}
   .wc-bt{font-size:21px;font-weight:900;letter-spacing:.13em;color:#f0d486;line-height:1.1;
     text-shadow:0 0 14px rgba(224,184,74,.3),0 2px 4px rgba(0,0,0,.5)}
@@ -950,7 +948,7 @@
 <div id="fade-overlay"></div>
 <div id="sunrise-overlay"><div class="duskDarken"></div><div class="duskFog"></div><div class="sunriseGlow"></div><div class="sunDisc"></div><div class="dayCloud dc1"></div><div class="dayCloud dc2"></div><div class="sunRay sunRay1"></div><div class="sunRay sunRay2"></div><div class="bird b1"></div><div class="bird b2"></div><div class="dayMote dm1"></div><div class="dayMote dm2"></div><div class="dayMote dm3"></div><div class="transLabel"></div></div>
 <div id="night-overlay"><div class="duskClouds dc1"></div><div class="duskClouds dc2"></div><div class="moonGlow"></div><div class="bat bt1"></div><div class="bat bt2"></div><div class="nightFog"></div><div class="transLabel"></div></div>
-<div id="verbadge">v3.30.8</div>
+<div id="verbadge">v3.30.9</div>
 
 <script>
 /* กันจอว่าง (v3.30.1) — สคริปต์หลักอยู่ใน <script> ถัดไป (~27MB)
@@ -5297,14 +5295,12 @@ function facShort(w){
   return id?rname(id):String(winnerLabel(w));
 }
 function wcBrand(count){
+  // v3.30.9 — ไม่มีกรอบ ไม่มี tagline ไม่มีจำนวนเกม — ให้เหมือนหัวการ์ดแชร์
   return '<div class="wc-brand">'
     +'<img class="wc-logo" src="'+WWLOGO+'" alt="">'
     +'<div class="wc-bt">'+T('wcTitle')+'</div>'
     +'<div class="wc-bs">\u2726 '+T('wcSub')+' \u2726</div>'
-    +'<div class="wc-brule"></div>'
-    +'<div class="wc-btag">'+T('wcTag')
-    +(count!=null?'<span class="wc-bcount"> \u00b7 '+count+' '+T('wcTotalGames')+'</span>':'')
-    +'</div></div>';
+    +'</div>';
 }
 // ภาพรวม — คำนวณจากประวัติเกมจริงเท่านั้น ไม่เก็บตัวเลขแยก
 function wcOverview(st){
@@ -5541,7 +5537,7 @@ async function wcCardRank(x,A,u,st){
   const rows=wcRankRows(st,cat), top=rows.slice(0,3);
   const restAll=rows.slice(3,10);                 // อันดับ 4–10
   const HOF=24*u, G1=30*u, CAT=46*u, G2=36*u, G3=22*u, TOT=36*u;
-  const GAP=9*u, MINROW=42*u, MAXROW=62*u, MINPOD=170*u, MAXPOD=300*u;
+  const GAP=9*u, MINROW=42*u, MAXROW=84*u, MINPOD=190*u, MAXPOD=330*u;
   // ย่อ podium ก่อน เพื่อให้อันดับ 4–10 ลงครบ — ตัดแถวทิ้งเป็นทางเลือกสุดท้าย
   let nr=restAll.length, podH=MAXPOD, rowH=MAXROW;
   for(;;){
@@ -5561,30 +5557,35 @@ async function wcCardRank(x,A,u,st){
   y+=CAT+G2;
   const MED=['🥇','🥈','🥉'];
   const RING=['rgba(224,184,74,.9)','rgba(200,208,224,.8)','rgba(203,138,84,.85)'];
-  const kp=podH/(300*u), cw=A.w/3, podTop=y;
+  const kp=podH/(330*u), cw=A.w/3, podTop=y;
   const order=top.length>=3?[1,0,2]:(top.length===2?[1,0]:[0]);
+  // v3.30.9 — ก้นวงกลมทั้งสามรูปอยู่ระดับเดียวกัน และทุกบรรทัดข้อความใช้เส้นเดียวกัน
+  // ไม่งั้นกลางขึ้นแล้วดึงข้อความขึ้นตาม — การ์ดจะดูเบี้ยว
+  const rBig=94*u*kp, rSm=78*u*kp;
+  const cyBig=podTop+26*u*kp+rBig, baseline=cyBig+rBig;
+  const tN=baseline+30*u*kp, tV=baseline+66*u*kp, tS=baseline+98*u*kp;
   for(let i=0;i<order.length;i++){
     const r=top[order[i]], cx=A.x+cw*(i+0.5);
-    const first=(r.rank===1 && order[i]===0);
-    const lift=first?28*u*kp:0;
-    const rr=(first?76:62)*u*kp;
-    const cy=podTop+88*u*kp-lift;
-    wcT(x,MED[Math.min(2,r.rank-1)],cx,cy-rr-24*u*kp,{font:wcF(34*kp)});
+    const big=(order[i]===0);
+    const rr=big?rBig:rSm, cy=baseline-rr;
+    wcT(x,MED[Math.min(2,r.rank-1)],cx,cy-rr-22*u*kp,{font:wcF(34*kp)});
     await wcAv(x,r.key,r.name,cx,cy,rr,RING[Math.min(2,r.rank-1)]);
-    wcT(x,r.name,cx,cy+rr+28*u*kp,{font:wcF(28*kp,800),maxW:cw-16*u});
-    wcT(x,r.mt,cx,cy+rr+66*u*kp,{font:wcF(33*kp,900),color:'#f0d486',maxW:cw-16*u});
-    wcT(x,r.s,cx,cy+rr+98*u*kp,{font:wcF(20*kp,600),color:'#9298bd',maxW:cw-12*u});
+    wcT(x,r.name,cx,tN,{font:wcF((big?29:27)*kp,800),maxW:cw-16*u});
+    wcT(x,r.mt,cx,tV,{font:wcF((big?34:31)*kp,900),color:'#f0d486',maxW:cw-16*u});
+    wcT(x,r.s,cx,tS,{font:wcF(20*kp,600),color:'#9298bd',maxW:cw-12*u});
   }
   y=podTop+podH+G3;
-  const fNm=Math.max(17*u,Math.min(28*u,rowH*0.46));
-  rest.forEach((r,i)=>{
-    const ry=y+i*(rowH+GAP);
+  const fNm=Math.max(17*u,Math.min(30*u,rowH*0.40));
+  const avR=rowH*0.44, avCx=A.x+52*u+avR;
+  for(let i=0;i<rest.length;i++){
+    const r=rest[i], ry=y+i*(rowH+GAP), cy=ry+rowH/2;
     x.save(); x.fillStyle='rgba(10,14,38,.5)'; wcRR(x,A.x,ry,A.w,rowH,13*u); x.fill(); x.restore();
-    wcT(x,String(r.rank),A.x+34*u,ry+rowH/2,{font:wcF(fNm*0.9,800),color:'#9298bd'});
-    wcT(x,r.name,A.x+72*u,ry+rowH/2,{font:wcF(fNm,700),align:'left',maxW:A.w*0.40});
-    wcT(x,r.s,A.x+A.w*0.56,ry+rowH/2,{font:wcF(fNm*0.76,600),color:'#9298bd',align:'left',maxW:A.w*0.22});
-    wcT(x,r.mt,A.x+A.w-26*u,ry+rowH/2,{font:wcF(fNm,800),color:'#f0d486',align:'right'});
-  });
+    wcT(x,String(r.rank),A.x+30*u,cy,{font:wcF(fNm*0.9,800),color:'#9298bd'});
+    await wcAv(x,r.key,r.name,avCx,cy,avR,'rgba(224,184,74,.3)');   // v3.30.9 — รูปเล็กหน้าชื่อเหมือนในแอป
+    wcT(x,r.name,avCx+avR+14*u,cy,{font:wcF(fNm,700),align:'left',maxW:A.w*0.34});
+    wcT(x,r.s,A.x+A.w*0.60,cy,{font:wcF(fNm*0.76,600),color:'#9298bd',align:'left',maxW:A.w*0.20});
+    wcT(x,r.mt,A.x+A.w-26*u,cy,{font:wcF(fNm,800),color:'#f0d486',align:'right'});
+  }
   y+=rest.length?rest.length*(rowH+GAP):0;
   const o=wcOverview(st);
   wcT(x,o.games+' '+T('wcGamesUnit')+' · '+o.players+' '+T('wcPlayersUnit'),A.x+A.w/2,y+TOT/2,{font:wcF(23,600),color:'#9298bd'});
