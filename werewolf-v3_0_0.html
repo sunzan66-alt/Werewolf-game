@@ -617,6 +617,7 @@
   .vicLogoImg{display:block;width:100%;height:auto;opacity:0;transform:scale(.92);animation:vicLogoIn 2.4s cubic-bezier(.22,1,.36,1) .3s both, vicLogoFloat 3.6s ease-in-out 2.7s infinite}
   .vicAnnounce{position:relative;z-index:8;margin-top:14px;padding:0 24px;color:var(--gold);font-size:20px;font-weight:900;text-align:center;text-shadow:0 0 14px rgba(224,184,74,.5),0 2px 6px rgba(0,0,0,.85),0 0 3px rgba(0,0,0,.9);animation:screenFade .6s ease .5s both}
   .vicHint{position:relative;z-index:8;margin-top:18px;color:rgba(255,255,255,.55);font-size:12px;letter-spacing:.06em;animation:screenFade .6s ease .6s both}
+  .vicAnnounceSub{position:relative;z-index:8;margin-top:6px;padding:0 24px;color:var(--gold);font-size:14px;font-weight:800;text-align:center;opacity:.92;text-shadow:0 2px 6px rgba(0,0,0,.85),0 0 3px rgba(0,0,0,.9)}
   .vic-village .vicAnnounce{color:var(--gold);text-shadow:0 0 14px rgba(224,184,74,.5),0 2px 6px rgba(0,0,0,.85),0 0 3px rgba(0,0,0,.9)}
   .vic-wolf .vicAnnounce,.vic-lonewolf .vicAnnounce{color:#ff6a4d;text-shadow:0 0 14px rgba(255,106,77,.5),0 2px 6px rgba(0,0,0,.85),0 0 3px rgba(0,0,0,.9)}
   .vic-vampire .vicAnnounce{color:#b479e0;text-shadow:0 0 14px rgba(180,121,224,.5),0 2px 6px rgba(0,0,0,.85),0 0 3px rgba(0,0,0,.9)}
@@ -747,7 +748,7 @@
 <div id="fade-overlay"></div>
 <div id="sunrise-overlay"><div class="duskDarken"></div><div class="duskFog"></div><div class="sunriseGlow"></div><div class="sunDisc"></div><div class="dayCloud dc1"></div><div class="dayCloud dc2"></div><div class="sunRay sunRay1"></div><div class="sunRay sunRay2"></div><div class="bird b1"></div><div class="bird b2"></div><div class="dayMote dm1"></div><div class="dayMote dm2"></div><div class="dayMote dm3"></div><div class="transLabel"></div></div>
 <div id="night-overlay"><div class="duskClouds dc1"></div><div class="duskClouds dc2"></div><div class="moonGlow"></div><div class="bat bt1"></div><div class="bat bt2"></div><div class="nightFog"></div><div class="transLabel"></div></div>
-<div id="verbadge">v3.30.4</div>
+<div id="verbadge">v3.30.5</div>
 
 <script>
 /* กันจอว่าง (v3.30.1) — สคริปต์หลักอยู่ใน <script> ถัดไป (~27MB)
@@ -874,7 +875,24 @@ const ROLE_DESC_EN = {
   cultleader: "Neutral role. Each night, recruits 1 player into the cult. Wins when cult members outnumber all other factions combined.",
   vampire: "Neutral role. Each night, choose 1 player to bite. The bitten player survives the discussion phase but dies immediately before the voting phase begins. Wins when the number of Vampires alive equals the remaining other players."
 };
-function roleDesc(r){ return S.lang==='en' ? (ROLE_DESC_EN[r.id]||r.desc) : r.desc; }
+function roleDesc(r){
+  if(r.id==='beggar') return T(begVoteOnly()?'descBeggarVote':'descBeggarAny')+T(beggarEndsGame()?'descBeggarEndOn':'descBeggarEndOff');
+  return S.lang==='en' ? (ROLE_DESC_EN[r.id]||r.desc) : r.desc;
+}
+/* ===== กฎยาจก (v3.30.5) =====
+   S.beggarVoteOnly  true = ชนะเฉพาะตอนถูกโหวตออก, false = ตายวิธีไหนก็ชนะ
+   ตอนเริ่มเกม snapshot ลง G.beggarVoteOnly — สลับสวิตช์กลางเกมจึงไม่พลิกผลย้อนหลัง
+   เกมเก่าที่บันทึกค้างไว้ไม่มีฟิลด์นี้ → undefined → ใช้กฎเดิม (ตายวิธีไหนก็ชนะ) */
+function begVoteOnly(){ return (typeof G!=='undefined' && G && G.running)?!!G.beggarVoteOnly:!!S.beggarVoteOnly; }
+// S.beggarEndsGame: true = ยาจกชนะแล้วจบเกมทันที, false = เกมดำเนินต่อ (กฎเดิม)
+function beggarEndsGame(){ return (typeof G!=='undefined' && G && G.running)?!!G.beggarEndsGame:!!S.beggarEndsGame; }
+function beggarWonIdx(i){
+  if(typeof G==='undefined'||!G||!G.alive||G.alive[i]) return false;
+  if(effRole(i)!=='beggar') return false;
+  return !begVoteOnly() || (G.beggarByVote||[]).indexOf(i)>=0;
+}
+function beggarWinners(){ return (typeof G!=='undefined'&&G&&G.alive)?S.players.map((p,i)=>i).filter(i=>beggarWonIdx(i)):[]; }
+function beggarWinNames(){ return beggarWinners().map(i=>S.players[i].name).join(', '); }
 const TEAM_LABEL_KEY={mod:'teamMod',wolf:'teamWolf',village:'teamVillage',neutral:'teamNeutral',special:'teamSpecial'};
 const TEAM_LABEL=new Proxy({}, { get(_,team){ return T(TEAM_LABEL_KEY[team]||'teamSpecial'); } });
 const roleById=id=>ROLES.find(r=>r.id===id);
@@ -939,7 +957,10 @@ function viewVictoryLogo(){
   const key=_onlyLW?'lonewolf':(VICLOGO_MAP[G.winner]?G.winner:'village');
   const src=VICLOGO_MAP[key]||VICLOGO_MAP.village;
   const hint=S.lang==='en'?'Tap to skip':'แตะเพื่อข้าม';
-  const _beggarWon=G.winner==='wolf' && S.players.some((p,i)=>effRole(i)==='beggar'&&!G.alive[i]);
+  const _begW=beggarWinners();
+  const _beggarWon=G.winner==='wolf' && _begW.length>0;
+  // ฝ่ายอื่นชนะ แต่ยาจกก็ชนะไปแล้ว — ขึ้นเป็นบรรทัดรอง (v3.30.5)
+  const _begSub=(G.winner!=='beggar'&&G.winner!=='wolf'&&_begW.length)?T('beggarAlsoWon',{names:beggarWinNames()}):'';
   const _stripIcon=s=>s.replace(/^\S+\s*/,'');
   const announceTxt=G.winner==='extinct'?_stripIcon(T('winnerExtinctTitle'))
     :_onlyLW?_stripIcon(T('winnerLoneWolf')):_beggarWon?_stripIcon(T('winnerWolfAndBeggar')):G.winner==='wolf'?_stripIcon(T('winnerWolf')):G.winner==='cult'?_stripIcon(T('winnerCult')):G.winner==='sk'?_stripIcon(T('winnerSk')):G.winner==='vampire'?_stripIcon(T('winnerVampire')):G.winner==='beggar'?_stripIcon(T('winnerBeggar')):_stripIcon(T('winnerVillage'));
@@ -954,6 +975,7 @@ function viewVictoryLogo(){
     <div class="vicGlow"></div>
     <div class="vicLogoWrap"><img class="vicLogoImg" src="${src}" alt=""></div>
     <div class="vicAnnounce">${esc(announceTxt)}</div>
+    ${_begSub?`<div class="vicAnnounceSub">${esc(_begSub)}</div>`:''}
     <div class="vicHint">${hint}</div>
   </div>`;
 }
@@ -1056,9 +1078,10 @@ function winCond(r){
     serialkiller:'winSk',
     cultleader:'winCult',
     vampire:'winVampire',
-    beggar:'winBeggar',
+    beggar:begVoteOnly()?'winBeggarVote':'winBeggar',
     drunk:'winDrunk',
     doppelganger:'winDoppel'};
+  if(r.id==='beggar') return T(begVoteOnly()?'winBeggarVote':'winBeggar')+(beggarEndsGame()?T('winBeggarEndTag'):'');
   if(m[r.id]) return T(m[r.id]);
   if(r.team==='wolf') return T('winWolfTeam');
   if(r.team==='village') return T('winVillageTeam');
@@ -1097,6 +1120,10 @@ try{
   S.bgmOn=localStorage.getItem('ww_bgm')!=='off';
 }catch(e){ S.soundFX=true; S.soundAmbient=true; S.bgmOn=true; }
 try{ S.revealOnDeath=localStorage.getItem('ww_reveal')==='on'; }catch(e){ S.revealOnDeath=false; }
+// กฎยาจก (v3.30.5) — ค่าเริ่มต้นคือ "โหวตออกเท่านั้น" จะเป็น 'any' ก็ต่อเมื่อสั่งเอง
+try{ S.beggarVoteOnly=localStorage.getItem('ww_beggar')!=='any'; }catch(e){ S.beggarVoteOnly=true; }
+// ยาจกชนะแล้วจบเกมหรือไม่ — ค่าเริ่มต้นคือ เล่นต่อ (กฎเดิม)
+try{ S.beggarEndsGame=localStorage.getItem('ww_beggarend')==='end'; }catch(e){ S.beggarEndsGame=false; }
 try{ S.lang=localStorage.getItem('language')||'th'; }catch(e){ S.lang='th'; }
 S.tutorialActive=false; S.tutorialStep=0; S._tutorialChecked=false;
 
@@ -1242,7 +1269,18 @@ th:{
   // ===== win conditions (winCond) =====
   winMod:'ไม่มีเงื่อนไขชนะ — ทำหน้าที่คุมเกม', winSk:'เป็นผู้รอดชีวิตคนสุดท้าย',
   winCult:'สมาชิกลัทธิมากกว่าทุกฝ่ายรวมกัน', winVampire:'จำนวนแวมไพร์เท่ากับหรือมากกว่าผู้เล่นที่ไม่ใช่แวมไพร์',
-  winBeggar:'ตาย (โหวตออกหรือถูกฆ่า) = ชนะทันที', winDrunk:'ชนะตามบทบาทจริงที่สุ่มได้ (รู้ผลคืนที่ 3)',
+  winBeggar:'ตาย (โหวตออกหรือถูกฆ่า) = ชนะทันที', winBeggarVote:'ถูกโหวตออก = ชนะทันที',
+  descBeggarAny:'หมดอาลัยตายอยาก — ชนะทันทีเมื่อตาย (โหวตออกหรือถูกฆ่า)',
+  descBeggarVote:'หมดอาลัยตายอยาก — ชนะทันทีเฉพาะตอนถูกโหวตออกจากที่ประชุม ถ้าตายด้วยวิธีอื่นถือว่าแพ้',
+  beggarRule:'\ud83c\udfc6 ยาจกชนะเมื่อ', beggarRuleVote:'ถูกโหวตออก', beggarRuleAny:'ตายทุกวิธี',
+  beggarRuleVoteDesc:'ยาจกชนะเฉพาะตอนถูกโหวตออกจากที่ประชุม — ถ้าโดนหมาป่า แวมไพร์ หรือสกิลอื่นฆ่า ถือว่าแพ้',
+  beggarRuleAnyDesc:'ยาจกชนะทันทีไม่ว่าจะตายด้วยวิธีใด — โหวตออก ถูกฆ่ากลางคืน หรือตายจากสกิลใดก็ได้',
+  beggarAlsoWon:'\ud83c\udfc6 ยาจก {names} ชนะด้วย',
+  descBeggarEndOn:' เมื่อยาจกชนะ เกมจบทันที', descBeggarEndOff:' ส่วนคนอื่นเล่นต่อตามปกติ',
+  winBeggarEndTag:' — จบเกมทันที',
+  beggarEnd:'\ud83c\udfc1 เมื่อยาจกชนะ', beggarEndStop:'จบเกมทันที', beggarEndCont:'เล่นต่อ',
+  beggarEndStopDesc:'พอยาจกชนะ เกมจบทันที ยาจกเป็นผู้ชนะแต่ผู้เดียว',
+  beggarEndContDesc:'ยาจกชนะแล้วแต่เกมยังเล่นต่อ อีกฝ่ายยังชิงชัยกันได้', winDrunk:'ชนะตามบทบาทจริงที่สุ่มได้ (รู้ผลคืนที่ 3)',
   winDoppel:'ชนะตามบทบาทที่ลอกมา (ถ้ายังไม่ลอก = ฝ่ายหมู่บ้าน)',
   winWolfTeam:'จำนวนมนุษย์หมาป่า ≥ ผู้เล่นฝ่ายอื่น', winVillageTeam:'กำจัดภัยคุกคามทั้งหมด (มนุษย์หมาป่า/ฆาตกร/ลัทธิ) ให้หมด', winNone:'—',
 
@@ -1569,7 +1607,18 @@ en:{
 
   winMod:'No win condition — runs the game', winSk:'Be the last one standing',
   winCult:'Cult members outnumber all other factions combined', winVampire:'Vampires equal or outnumber all remaining non-Vampires',
-  winBeggar:'Eliminated (voted out or killed) = instant win', winDrunk:'Wins based on real assigned role (revealed Night 3)',
+  winBeggar:'Eliminated (voted out or killed) = instant win', winBeggarVote:'Voted out = instant win',
+  descBeggarAny:'Has given up on life — wins instantly when eliminated (voted out or killed).',
+  descBeggarVote:'Has given up on life — wins instantly only when voted out by the village. Dying any other way is a loss.',
+  beggarRule:'\ud83c\udfc6 Beggar wins on', beggarRuleVote:'Vote only', beggarRuleAny:'Any death',
+  beggarRuleVoteDesc:'The Beggar only wins when voted out at the village meeting — being killed by wolves, a vampire or any other ability counts as a loss.',
+  beggarRuleAnyDesc:'The Beggar wins instantly however they die — voted out, killed at night, or taken out by any ability.',
+  beggarAlsoWon:'\ud83c\udfc6 Beggar {names} also wins',
+  descBeggarEndOn:' The game ends the moment the Beggar wins.', descBeggarEndOff:' The game continues normally for everyone else.',
+  winBeggarEndTag:' — game over',
+  beggarEnd:'\ud83c\udfc1 When the Beggar wins', beggarEndStop:'End the game', beggarEndCont:'Keep playing',
+  beggarEndStopDesc:'The game ends immediately and the Beggar is the only winner.',
+  beggarEndContDesc:'The Beggar wins but play continues — another faction can still win too.', winDrunk:'Wins based on real assigned role (revealed Night 3)',
   winDoppel:'Wins based on copied role (Village team if not yet copied)',
   winWolfTeam:'Werewolves ≥ remaining players', winVillageTeam:'Eliminate all threats (werewolves/killers/cult)', winNone:'—',
 
@@ -1874,6 +1923,7 @@ function recordGameResult(){
     else if(G.winner==='sk') won=endRole==='serialkiller';
     else if(G.winner==='cult') won=inCult||endRole==='cultleader';
     else if(G.winner==='beggar') won=p.role==='beggar';
+    if(!won && beggarWonIdx(i)) won=true;   // v3.30.5 — ยาจกที่ชนะแล้ว นับชนะไม่ว่าฝ่ายไหนจะชนะตอนจบ
     const d=(G.deathLog||[]).filter(x=>x.idx===i)[0];
     rec.players.push({name:p.name,role:p.role,endRole:endRole,
       fac:inCult?'cultleader':statFaction(endRole,team),
@@ -2333,7 +2383,10 @@ function tickTimer(){
       try{navigator.vibrate&&navigator.vibrate([200,100,200]);}catch(e){}
       playSound('bell'); // ระฆังหมดเวลา
       // แวมไพร์กัดไว้ตั้งแต่เมื่อคืน (เงียบ) — พอหมดเวลาโหวต (ก่อนเริ่มโหวตจริง) ให้ตายทันที ถ้ายังไม่ถูกฆ่าไปก่อน
-      if(resolveVampireVictimNow()) return;
+      // v3.30.5 — ถ้ากำลังเปิดนาฬิกาเต็มจออยู่ อย่าเพิ่งตัดเข้าหน้าอื่น (เช่น สกิลนายพราน)
+      // รอให้พิธีกรกดปิดนาฬิกาก่อน แล้วค่อยเฉลยพิษ
+      if(G.timerBig && G.vampireVictim!=null && G.alive[G.vampireVictim]){ G._vampAfterClock=true; }
+      else if(resolveVampireVictimNow()) return;
     }
     el.classList.add('up'); el.textContent=T('timerExpired');
     const bg0=document.getElementById('daytimerBig'), tf0=document.getElementById('tfull');
@@ -2531,6 +2584,7 @@ function startRun(){
      pendingCupidGrant:null, _resumeNightAfterCupid:false,
      tool:'kill', check:null, hunterQueue:[], afterHunter:null,
      vampKilledThisDay:null,
+     beggarByVote:[], beggarVoteOnly:!!S.beggarVoteOnly, beggarEndsGame:!!S.beggarEndsGame,   // v3.30.5 — ล็อกกฎยาจกไว้ตอนเริ่มเกม
      drunkRevealed:false, idPick:null, idCupidDone:false, timerBig:false,
      deaths:[], banner:null, winner:null, history:[], showHistory:false, historyCollapsed:{}, deathLog:[]};
   // No Moderator Mode: ห้ามเริ่มเกมที่ Cupid Gate เด็ดขาด -- ต้องแก้ก่อน render() ครั้งแรกข้างล่าง ไม่ใช่หลังจากนั้น (แก้ทีหลังทำให้เฟรมแรกที่ผู้ใช้เห็นยังเป็น Cupid Gate ค้างอยู่ก่อนค่อยถูกต้องในเฟรมถัดไป)
@@ -2615,6 +2669,8 @@ function playWinSound(){
   }
 }
 function checkWin(){
+  // v3.30.5 — โหมด "ยาจกชนะแล้วจบเกม" ตัดหน้าทุกเงื่อนไข
+  if(beggarEndsGame() && beggarWinners().length>0){ G.winner='beggar'; return true; }
   const idx=S.players.map((p,i)=>i).filter(i=>G.alive[i]&&teamOf(i)!=='mod');
   const N=idx.length;
   const inVamp=i=>effRole(i)==='vampire';
@@ -2637,7 +2693,7 @@ function checkWin(){
     if((soloVamp||soloCult) && skN===1){ G.winner='sk'; return true; }
   }
   if(N===0){
-    const _hadBeggar=S.players.some(p=>p.role==='beggar');
+    const _hadBeggar=beggarWinners().length>0;   // v3.30.5 — ต้องชนะตามกฎที่ตั้งไว้ก่อน
     if(_hadBeggar){ G.winner='beggar'; return true; } // ยาจกเคยอยู่ในเกม แม้ตายแล้วก็ชนะทันทีเมื่อทุกคนตายหมด
     G.winner='extinct'; return true;
   } // ทุกคนตายหมด — ไม่มีผู้ชนะ (เว้นแต่มียาจก)
@@ -2886,8 +2942,8 @@ function resolveNight(){          // 🌅 เช้าแล้ว
           if(convertedNames.includes(h.vars.target)){h.key='actCursedConvert';_sndTransform=true;}
           else if(tidx>=0 && G.toughDieNext===tidx) h.key='actToughGuyHit';
           else{h.key='actBlocked';_sndBlocked=true;}
-        } else if(tidx>=0 && effRole(tidx)==='beggar'){
-          h.key='actBeggarWin'; h.vars={target:h.vars.target}; _sndBeggar=true;
+        } else if(tidx>=0 && effRole(tidx)==='beggar' && !begVoteOnly()){
+          h.key='actBeggarWin'; h.vars={target:h.vars.target}; _sndBeggar=true;   // v3.30.5 — โหมดโหวตออกเท่านั้น ตายกลางคืนไม่นับ
         }
       }
     });
@@ -2950,6 +3006,8 @@ function resolveDay(){           // 🌙 มืดแล้ว
   G.vampireVictim=null;
   const _execKilled=_didExec&&G.deaths.includes(G.dayVote);
   const _execIsBeggar=_execKilled&&effRole(G.dayVote)==='beggar';
+  // v3.30.5 — จดไว้ว่ายาจกคนนี้ตายจากการโหวต (ใช้ตอนตัดสินว่าชนะหรือไม่)
+  if(_execIsBeggar){ if(!G.beggarByVote) G.beggarByVote=[]; if(G.beggarByVote.indexOf(G.dayVote)<0) G.beggarByVote.push(G.dayVote); }
   const _execName=_execKilled?S.players[G.dayVote].name:null;
   const _execIsLoverRoot=_execKilled && !!(G.loverPairs && G.loverPairs.some(pair=>pair.includes(G.dayVote)));
   Object.assign(G.banner,{deaths:[...G.deaths],princeSaved:princeName,pacifistVeto:G.pacifistVeto,vampireKilled:_vampKilledName,execName:_execName,execIsLoverRoot:_execIsLoverRoot});
@@ -3801,7 +3859,7 @@ function ppSafeCell(i){
   const showRole=dead&&S.revealOnDeath;
   const r=showRole?roleById(effRole(i)):null;
   let b='';
-  if(dead) b+=(showRole&&effRole(i)==='beggar'?'🏆':'💀');
+  if(dead) b+=(showRole&&beggarWonIdx(i)?'🏆':'💀');
   if(G.silenced===i&&G.alive[i]) b+='🔇';
   if(G.phase==='day'&&G.dayVote===i) b+='🗳️';
   let cls='gcell';
@@ -3964,7 +4022,7 @@ function bannerHTML(b, extra){
       lines.push(..._loverHunterLines);
       if(_execLine) lines.push(_execLine);
     }
-    const beg=b.deaths.filter(i=>effRole(i)==='beggar').map(i=>esc(S.players[i].name));
+    const beg=b.deaths.filter(i=>beggarWonIdx(i)).map(i=>esc(S.players[i].name));
     if(beg.length) lines.push(T('beggarWin',{names:beg.join(', ')}));
     if(!lines.length && !names.length) lines.push(T('noExecution'));
     return lines.length?`<div class="banner">${lines.map(l=>`<div style="margin-top:4px">${l}</div>`).join('')}${ex}</div>`:(ex?`<div class="banner">${ex}</div>`:'');
@@ -3975,7 +4033,7 @@ const _UNKNOWN_ROLE={id:'',team:'village',img:'',emj:'❔',th:'',en:'',_unknown:
 function gcell(i){
   const p=S.players[i], conv=G.wolfConverts&&G.wolfConverts.includes(i), r=(conv?roleById('werewolf'):roleById(effRole(i)))||_UNKNOWN_ROLE, dead=!G.alive[i];
   let b='';
-  if(dead) b+=(effRole(i)==='beggar'?'🏆':'💀');
+  if(dead) b+=(beggarWonIdx(i)?'🏆':'💀');
   if(G.phase!=='day'&&(G.wolfTargets.includes(i)||G.loneWolfTarget===i)) b+='🎯';
   if(G.phase==='night'&&G.alphaConvert===i) b+='🩸';
   if(G.phase==='night'&&G.skTarget===i) b+='🔪';
@@ -4243,11 +4301,13 @@ function viewGame(){
       const loneWolfOnly=G.winner==='wolf'
         && S.players.some((p,i)=>G.alive[i]&&p.role==='lonewolf')
         && !S.players.some((p,i)=>G.alive[i]&&['werewolf','wolfcub','alphawolf','shapeshifter'].includes(p.role));
-      const beggarWon=G.winner==='wolf' && S.players.some((p,i)=>effRole(i)==='beggar'&&!G.alive[i]);
+      const _begW2=beggarWinners();
+      const beggarWon=G.winner==='wolf' && _begW2.length>0;
+      const _begSub2=(G.winner!=='beggar'&&G.winner!=='wolf'&&_begW2.length)?T('beggarAlsoWon',{names:beggarWinNames()}):'';
       const txt=loneWolfOnly?T('winnerLoneWolf'):beggarWon?T('winnerWolfAndBeggar'):G.winner==='wolf'?T('winnerWolf'):G.winner==='cult'?T('winnerCult'):G.winner==='sk'?T('winnerSk'):G.winner==='vampire'?T('winnerVampire'):G.winner==='beggar'?T('winnerBeggar'):T('winnerVillage');
       const bannerHTML2=G.winner==='extinct'
         ?`<div class="banner win lose"><div class="banner-title">${T('winnerExtinctTitle')}</div><div class="banner-sub">${T('winnerExtinctSub')}</div></div>`
-        :`<div class="banner win">${txt}</div>`;
+        :`<div class="banner win">${txt}${_begSub2?`<div class="banner-sub" style="margin-top:6px;font-size:14px">${esc(_begSub2)}</div>`:''}</div>`;
       body=`${bannerHTML2}
         ${viewGameSummary()}
         <div class="card">${S.players.map((p,i)=>{
@@ -4262,7 +4322,7 @@ function viewGame(){
         const roleHTML=(finalLabel!==initLabel)
           ?`<span class="teamtag t-${initR.team}" style="margin:0">${esc(initLabel)}</span> → <span class="teamtag t-${finalTeam}" style="margin:0">${esc(finalLabel)}</span>`
           :`<span class="teamtag t-${finalTeam}" style="margin:0">${esc(finalLabel)}</span>`;
-        return `<div class="sumrow"><div class="emj">${iconHTML(r,30)}</div><div class="nm">${esc(p.name)} ${G.alive[i]?'':(effRole(i)==='beggar'?'🏆':'💀')}${isCultFollower?'👁️':''}</div><div class="rl">${roleHTML}</div></div>`;
+        return `<div class="sumrow"><div class="emj">${iconHTML(r,30)}</div><div class="nm">${esc(p.name)} ${G.alive[i]?'':(beggarWonIdx(i)?'🏆':'💀')}${isCultFollower?'👁️':''}</div><div class="rl">${roleHTML}</div></div>`;
       }).join('')}</div>
         <button class="btn block ghost" id="gHistoryBtn">${T('historyTitle')}</button>
         <button class="btn block ghost" id="gStatsBtn">\ud83d\udcca ${T('statsTitle')}</button>
@@ -4438,6 +4498,26 @@ function viewSetupCharacters(){
     </div>
     ${tot!==pc&&pc>0? `<p class="footnote" style="margin-top:8px;color:#ef9a98">${T('roleCountMismatch')}</p>`:''}
   </div>
+
+  ${S.counts.beggar>0?`
+  <div class="card" id="beggarRuleCard">
+    <div class="set-row">
+      <span class="set-label">${T('beggarRule')}</span>
+      <div class="lang-btns">
+        <button class="tchip ${S.beggarVoteOnly?'on':''}" id="begVote">${T('beggarRuleVote')}</button>
+        <button class="tchip ${!S.beggarVoteOnly?'on':''}" id="begAny">${T('beggarRuleAny')}</button>
+      </div>
+    </div>
+    <p class="footnote gr-desc" style="margin-top:-4px">${S.beggarVoteOnly?T('beggarRuleVoteDesc'):T('beggarRuleAnyDesc')}</p>
+    <div class="set-row" style="margin-top:10px">
+      <span class="set-label">${T('beggarEnd')}</span>
+      <div class="lang-btns">
+        <button class="tchip ${S.beggarEndsGame?'on':''}" id="begEnd">${T('beggarEndStop')}</button>
+        <button class="tchip ${!S.beggarEndsGame?'on':''}" id="begCont">${T('beggarEndCont')}</button>
+      </div>
+    </div>
+    <p class="footnote gr-desc" style="margin-top:-4px">${S.beggarEndsGame?T('beggarEndStopDesc'):T('beggarEndContDesc')}</p>
+  </div>`:''}
 
   <div class="card">
     <div class="bal-head"><span>${T('teamBalance')}</span><span class="bal-score ${bi.cls}" style="font-size:13px;opacity:.8">${T('scoreLabel')} ${sc>0?'+':''}${sc}</span></div>
@@ -5496,6 +5576,10 @@ function bind(){
     document.querySelectorAll('[data-toggle]').forEach(el=>el.onclick=()=>{const k=el.dataset.toggle;S[k]=!S[k];render();});
     document.querySelectorAll('[data-toggle3]').forEach(el=>el.onclick=()=>{const k=el.dataset.toggle3;S[k]=((S[k]||0)+1)%3;render();});
     const afb=$('autofill'); if(afb) afb.onclick=autoFillVillagers;
+    const bgv=$('begVote'); if(bgv) bgv.onclick=()=>{S.beggarVoteOnly=true;try{localStorage.setItem('ww_beggar','vote');}catch(e){}haptic('light');render();};
+    const bga=$('begAny');  if(bga) bga.onclick=()=>{S.beggarVoteOnly=false;try{localStorage.setItem('ww_beggar','any');}catch(e){}haptic('light');render();};
+    const bge=$('begEnd');  if(bge) bge.onclick=()=>{S.beggarEndsGame=true;try{localStorage.setItem('ww_beggarend','end');}catch(e){}haptic('light');render();};
+    const bgc=$('begCont'); if(bgc) bgc.onclick=()=>{S.beggarEndsGame=false;try{localStorage.setItem('ww_beggarend','cont');}catch(e){}haptic('light');render();};
     document.querySelectorAll('[data-recmode]').forEach(el=>el.onclick=()=>{S.recMode=el.dataset.recmode;if(S.players.length>=3){applyRecommendation();}else{render();}});
     const spb=$('savePresetBtn'); if(spb) spb.onclick=toggleCurrentPreset;
     document.querySelectorAll('[data-preset]').forEach(el=>el.onclick=(ev)=>{ if(ev.target&&ev.target.closest('[data-presetdel]')) return; S.customId=Number(el.dataset.preset); if(S.players.length>=3){applyRecommendation();}else{render();} });
@@ -5601,7 +5685,12 @@ function bindGame(){
   const dt=$('daytimer');
   if(dt) dt.onclick=()=>{ G.timerBig=true; haptic('light'); acquireWakeLock(); render(); };
   const tfe=$('tfull');
-  if(tfe) tfe.onclick=()=>{ G.timerBig=false; releaseWakeLock(); haptic('light'); render(); };
+  if(tfe) tfe.onclick=()=>{
+    G.timerBig=false; releaseWakeLock(); haptic('light');
+    // v3.30.5 — พิษแวมไพร์ที่ค้างไว้ตอนหมดเวลา ออกฤทธิ์ตอนนี้
+    if(G._vampAfterClock){ G._vampAfterClock=false; if(resolveVampireVictimNow()) return; }
+    render();
+  };
   const map={gExit:exitGame,gExit2:exitGame,
     idPickDone:()=>{G.idPick=null;render();}, idDone:identifyDone,
     gSnd:()=>{
