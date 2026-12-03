@@ -236,17 +236,17 @@
   /* === recommendation engine === */
   .recmode{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
   /* ===== Werewolf Chronicle — Premium stats dashboard (v3.30.6) ===== */
-  .wc-brand{display:flex;align-items:center;gap:10px;margin:10px 0 12px;padding:10px 12px;border-radius:16px;
+  .wc-brand{display:flex;flex-direction:column;align-items:center;gap:0;margin:10px 0 12px;padding:16px 14px 13px;border-radius:16px;text-align:center;
     background:linear-gradient(135deg,rgba(18,24,58,.92),rgba(10,14,38,.92));border:1px solid rgba(224,184,74,.28);
     box-shadow:0 6px 22px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.04)}
-  .wc-brand .wc-logo{width:48px;height:48px;flex:0 0 48px;object-fit:contain;filter:drop-shadow(0 2px 8px rgba(0,0,0,.6))}
-  .wc-bwrap{flex:1;min-width:0}
-  .wc-bt{font-size:15px;font-weight:900;letter-spacing:.1em;color:#f0d486;line-height:1.15;text-shadow:0 0 12px rgba(224,184,74,.25)}
-  .wc-bs{font-size:10.5px;font-weight:700;letter-spacing:.18em;color:var(--muted);margin-top:2px}
-  .wc-btag{font-size:10px;font-style:italic;color:rgba(146,152,189,.8);margin-top:3px;letter-spacing:.02em}
-  .wc-brand .wc-count{flex:0 0 auto;text-align:right}
-  .wc-count b{display:block;font-size:20px;font-weight:900;color:var(--ink);line-height:1}
-  .wc-count span{font-size:9.5px;color:var(--muted);letter-spacing:.06em}
+  .wc-brand .wc-logo{width:62px;height:62px;object-fit:contain;filter:drop-shadow(0 3px 10px rgba(0,0,0,.65));margin-bottom:9px}
+  .wc-bt{font-size:21px;font-weight:900;letter-spacing:.13em;color:#f0d486;line-height:1.1;
+    text-shadow:0 0 14px rgba(224,184,74,.3),0 2px 4px rgba(0,0,0,.5)}
+  .wc-bs{font-size:10px;font-weight:700;letter-spacing:.26em;color:var(--muted);margin-top:5px}
+  .wc-brule{width:62%;max-width:220px;height:1px;margin:10px 0 8px;
+    background:linear-gradient(90deg,transparent,rgba(224,184,74,.42),transparent)}
+  .wc-btag{font-size:10.5px;font-style:italic;color:rgba(224,184,74,.78);letter-spacing:.02em}
+  .wc-bcount{font-style:normal;font-weight:800;color:var(--muted)}
   /* หัวข้อส่วนแบบไม่มีการ์ด — ลดการซ้อนการ์ดซ้ำๆ */
   .wc-sech{display:flex;align-items:center;gap:8px;margin:16px 2px 8px}
   .wc-sech b{font-size:13px;font-weight:800;color:var(--ink);letter-spacing:.02em}
@@ -950,7 +950,7 @@
 <div id="fade-overlay"></div>
 <div id="sunrise-overlay"><div class="duskDarken"></div><div class="duskFog"></div><div class="sunriseGlow"></div><div class="sunDisc"></div><div class="dayCloud dc1"></div><div class="dayCloud dc2"></div><div class="sunRay sunRay1"></div><div class="sunRay sunRay2"></div><div class="bird b1"></div><div class="bird b2"></div><div class="dayMote dm1"></div><div class="dayMote dm2"></div><div class="dayMote dm3"></div><div class="transLabel"></div></div>
 <div id="night-overlay"><div class="duskClouds dc1"></div><div class="duskClouds dc2"></div><div class="moonGlow"></div><div class="bat bt1"></div><div class="bat bt2"></div><div class="nightFog"></div><div class="transLabel"></div></div>
-<div id="verbadge">v3.30.7</div>
+<div id="verbadge">v3.30.8</div>
 
 <script>
 /* กันจอว่าง (v3.30.1) — สคริปต์หลักอยู่ใน <script> ถัดไป (~27MB)
@@ -1483,7 +1483,7 @@ th:{
   descBeggarEndOn:' เมื่อยาจกชนะ เกมจบทันที', descBeggarEndOff:' ส่วนคนอื่นเล่นต่อตามปกติ',
   winBeggarEndTag:' — จบเกมทันที',
   // ===== Werewolf Chronicle (v3.30.6) =====
-  wcTitle:'WEREWOLF CHRONICLE', wcSub:'บันทึกตำนานหมู่บ้าน', wcTag:'Trust no one. Survive the night.',
+  wcTitle:'WEREWOLF PARTY', wcSub:'VILLAGE OF SECRETS', wcTag:'Trust no one. Survive the night.',
   wcTabOverview:'📊 ภาพรวม', wcTabRank:'🏆 อันดับ', wcTabPlayers:'👤 ผู้เล่น', wcTabChars:'🎭 ตัวละคร', wcTabGames:'📜 ประวัติ', wcAlsoBeggar:'🏆 มี {n} เกมที่ยาจกชนะร่วมด้วย — กราฟนับ 1 เกมต่อ 1 ฝ่ายตามผู้ชนะตอนจบ',
   wcKpiGames:'เกมทั้งหมด', wcKpiPlayers:'ผู้เล่นทั้งหมด', wcKpiAvgNights:'คืนเฉลี่ย/เกม', wcKpiAvgPlayers:'คนเฉลี่ย/เกม',
   wcFactionWins:'สัดส่วนชัยชนะแต่ละฝ่าย', wcHallOfFame:'หอเกียรติยศหมู่บ้าน', wcGamesUnit:'เกม', wcTimesUnit:'ครั้ง',
@@ -1851,7 +1851,7 @@ en:{
   descBeggarEndOn:' The game ends the moment the Beggar wins.', descBeggarEndOff:' The game continues normally for everyone else.',
   winBeggarEndTag:' — game over',
   // ===== Werewolf Chronicle (v3.30.6) =====
-  wcTitle:'WEREWOLF CHRONICLE', wcSub:'Chronicle of the village', wcTag:'Trust no one. Survive the night.',
+  wcTitle:'WEREWOLF PARTY', wcSub:'VILLAGE OF SECRETS', wcTag:'Trust no one. Survive the night.',
   wcTabOverview:'📊 Overview', wcTabRank:'🏆 Ranking', wcTabPlayers:'👤 Players', wcTabChars:'🎭 Roles', wcTabGames:'📜 Matches', wcAlsoBeggar:'🏆 The Beggar also won in {n} game(s) — the chart counts one faction per game',
   wcKpiGames:'Games played', wcKpiPlayers:'Players', wcKpiAvgNights:'Avg nights/game', wcKpiAvgPlayers:'Avg players/game',
   wcFactionWins:'Victories by faction', wcHallOfFame:'Hall of Fame', wcGamesUnit:'games', wcTimesUnit:'x',
@@ -5299,11 +5299,12 @@ function facShort(w){
 function wcBrand(count){
   return '<div class="wc-brand">'
     +'<img class="wc-logo" src="'+WWLOGO+'" alt="">'
-    +'<div class="wc-bwrap"><div class="wc-bt">'+T('wcTitle')+'</div>'
-    +'<div class="wc-bs">WEREWOLF PARTY \u00b7 VILLAGE OF SECRETS</div>'
-    +'<div class="wc-btag">'+T('wcTag')+'</div></div>'
-    +(count!=null?'<div class="wc-count"><b>'+count+'</b><span>'+T('wcTotalGames')+'</span></div>':'')
-    +'</div>';
+    +'<div class="wc-bt">'+T('wcTitle')+'</div>'
+    +'<div class="wc-bs">\u2726 '+T('wcSub')+' \u2726</div>'
+    +'<div class="wc-brule"></div>'
+    +'<div class="wc-btag">'+T('wcTag')
+    +(count!=null?'<span class="wc-bcount"> \u00b7 '+count+' '+T('wcTotalGames')+'</span>':'')
+    +'</div></div>';
 }
 // ภาพรวม — คำนวณจากประวัติเกมจริงเท่านั้น ไม่เก็บตัวเลขแยก
 function wcOverview(st){
@@ -5465,21 +5466,20 @@ function wcBg(x,W,H){
 }
 async function wcHeader(x,W,u){
   const lg=await wcLoadImg(WWLOGO);
-  let y=104*u;
-  if(lg){ const d=150*u; x.drawImage(lg,W/2-d/2,y-d/2,d,d); }
-  y+=108*u;
+  let y=92*u;
+  if(lg){ const d=132*u; x.drawImage(lg,W/2-d/2,y-d/2,d,d); }
+  y+=96*u;
   wcTS(x,'WEREWOLF PARTY',W/2,y,7*u,{font:wcF(37,900),color:'#f0d486'});
-  y+=42*u;
+  y+=40*u;
   wcTS(x,'VILLAGE OF SECRETS',W/2,y,6*u,{font:wcF(23,700),color:'rgba(236,238,251,.72)'});
-  return y+52*u;
+  return y+44*u;
 }
 function wcFooter(x,W,H,u){
-  const y=H-96*u;
+  const y=H-62*u;
   x.save(); x.strokeStyle='rgba(224,184,74,.22)'; x.lineWidth=2*u;
   x.beginPath(); x.moveTo(W*0.18,y-40*u); x.lineTo(W*0.82,y-40*u); x.stroke(); x.restore();
-  wcT(x,T('wcTag'),W/2,y,{font:'italic 600 '+Math.round(25*u)+'px '+WC_FF,color:'rgba(224,184,74,.85)'});
-  wcTS(x,'WEREWOLF CHRONICLE',W/2,y+40*u,5*u,{font:wcF(19,800),color:'rgba(146,152,189,.85)'});
-  return 170*u;
+  wcT(x,T('wcTag'),W/2,y,{font:'italic 600 '+Math.round(26*u)+'px '+WC_FF,color:'rgba(224,184,74,.85)'});
+  return 112*u;
 }
 function wcTile(x,bx,by,bw,bh,val,lab,u,col){
   x.save(); x.fillStyle='rgba(10,14,38,.55)'; wcRR(x,bx,by,bw,bh,18*u); x.fill();
@@ -5539,46 +5539,55 @@ async function wcCardRank(x,A,u,st){
   if(!cats.some(c=>c.id===cat)) cat='wins';
   const lab=(cats.filter(c=>c.id===cat)[0]||{}).label||'';
   const rows=wcRankRows(st,cat), top=rows.slice(0,3);
-  const restAll=rows.slice(3);
-  const SEG={hof:26,g1:42,cat:46,g2:54,pod:300,g3:34,row:56,gap:10,tot:46};
-  const fitRows=n=>SEG.hof+SEG.g1+SEG.cat+SEG.g2+SEG.pod+SEG.g3+n*(SEG.row+SEG.gap)+SEG.tot;
-  let nr=Math.min(restAll.length,8);
-  while(nr>0 && fitRows(nr)*u>A.h) nr--;
-  const base=fitRows(nr);
-  const k=Math.min(1.35,Math.max(.75,A.h/(base*u)));
-  let y=A.y+Math.max(0,(A.h-base*u*k)/2);
-  wcT(x,'HALL OF FAME',A.x+A.w/2,y+SEG.hof*u*k/2,{font:wcF(23*k,800),color:'rgba(146,152,189,.9)'});
-  y+=(SEG.hof+SEG.g1)*u*k;
-  wcT(x,lab,A.x+A.w/2,y,{font:wcF(46*k,900),color:'#f0d486',maxW:A.w-40*u});
-  y+=(SEG.cat+SEG.g2)*u*k;
+  const restAll=rows.slice(3,10);                 // อันดับ 4–10
+  const HOF=24*u, G1=30*u, CAT=46*u, G2=36*u, G3=22*u, TOT=36*u;
+  const GAP=9*u, MINROW=42*u, MAXROW=62*u, MINPOD=170*u, MAXPOD=300*u;
+  // ย่อ podium ก่อน เพื่อให้อันดับ 4–10 ลงครบ — ตัดแถวทิ้งเป็นทางเลือกสุดท้าย
+  let nr=restAll.length, podH=MAXPOD, rowH=MAXROW;
+  for(;;){
+    const need=nr?nr*(MINROW+GAP):0;
+    podH=Math.max(MINPOD,Math.min(MAXPOD,A.h-HOF-G1-CAT-G2-G3-TOT-need));
+    const avail=A.h-HOF-G1-CAT-G2-podH-G3-TOT;
+    rowH=nr?Math.min(MAXROW,(avail-nr*GAP)/nr):0;
+    if(nr<=0 || rowH>=MINROW) break;
+    nr--;
+  }
+  const rest=restAll.slice(0,Math.max(0,nr));
+  const contentH=HOF+G1+CAT+G2+podH+G3+(rest.length?rest.length*(rowH+GAP):0)+TOT;
+  let y=A.y+Math.max(0,(A.h-contentH)/2);
+  wcT(x,'HALL OF FAME',A.x+A.w/2,y+HOF/2,{font:wcF(23,800),color:'rgba(146,152,189,.9)'});
+  y+=HOF+G1;
+  wcT(x,lab,A.x+A.w/2,y,{font:wcF(46,900),color:'#f0d486',maxW:A.w-40*u});
+  y+=CAT+G2;
   const MED=['🥇','🥈','🥉'];
   const RING=['rgba(224,184,74,.9)','rgba(200,208,224,.8)','rgba(203,138,84,.85)'];
-  const cw=A.w/3, podTop=y;
+  const kp=podH/(300*u), cw=A.w/3, podTop=y;
   const order=top.length>=3?[1,0,2]:(top.length===2?[1,0]:[0]);
   for(let i=0;i<order.length;i++){
     const r=top[order[i]], cx=A.x+cw*(i+0.5);
     const first=(r.rank===1 && order[i]===0);
-    const lift=first?30*u*k:0;
-    const rr=(first?76:62)*u*k;
-    const cy=podTop+86*u*k-lift;
-    wcT(x,MED[Math.min(2,r.rank-1)],cx,cy-rr-26*u*k,{font:wcF(36*k)});
+    const lift=first?28*u*kp:0;
+    const rr=(first?76:62)*u*kp;
+    const cy=podTop+88*u*kp-lift;
+    wcT(x,MED[Math.min(2,r.rank-1)],cx,cy-rr-24*u*kp,{font:wcF(34*kp)});
     await wcAv(x,r.key,r.name,cx,cy,rr,RING[Math.min(2,r.rank-1)]);
-    wcT(x,r.name,cx,cy+rr+30*u*k,{font:wcF(28*k,800),maxW:cw-16*u});
-    wcT(x,r.mt,cx,cy+rr+70*u*k,{font:wcF(33*k,900),color:'#f0d486',maxW:cw-16*u});
-    wcT(x,r.s,cx,cy+rr+104*u*k,{font:wcF(20*k,600),color:'#9298bd',maxW:cw-12*u});
+    wcT(x,r.name,cx,cy+rr+28*u*kp,{font:wcF(28*kp,800),maxW:cw-16*u});
+    wcT(x,r.mt,cx,cy+rr+66*u*kp,{font:wcF(33*kp,900),color:'#f0d486',maxW:cw-16*u});
+    wcT(x,r.s,cx,cy+rr+98*u*kp,{font:wcF(20*kp,600),color:'#9298bd',maxW:cw-12*u});
   }
-  y=podTop+(SEG.pod+SEG.g3)*u*k;
-  const rest=restAll.slice(0,nr);
+  y=podTop+podH+G3;
+  const fNm=Math.max(17*u,Math.min(28*u,rowH*0.46));
   rest.forEach((r,i)=>{
-    const rh=SEG.row*u*k, ry=y+i*(rh+SEG.gap*u*k);
-    x.save(); x.fillStyle='rgba(10,14,38,.5)'; wcRR(x,A.x,ry,A.w,rh,13*u); x.fill(); x.restore();
-    wcT(x,String(r.rank),A.x+36*u,ry+rh/2,{font:wcF(25*k,800),color:'#9298bd'});
-    wcT(x,r.name,A.x+74*u,ry+rh/2,{font:wcF(27*k,700),align:'left',maxW:A.w*0.44});
-    wcT(x,r.mt,A.x+A.w-28*u,ry+rh/2,{font:wcF(27*k,800),color:'#f0d486',align:'right'});
+    const ry=y+i*(rowH+GAP);
+    x.save(); x.fillStyle='rgba(10,14,38,.5)'; wcRR(x,A.x,ry,A.w,rowH,13*u); x.fill(); x.restore();
+    wcT(x,String(r.rank),A.x+34*u,ry+rowH/2,{font:wcF(fNm*0.9,800),color:'#9298bd'});
+    wcT(x,r.name,A.x+72*u,ry+rowH/2,{font:wcF(fNm,700),align:'left',maxW:A.w*0.40});
+    wcT(x,r.s,A.x+A.w*0.56,ry+rowH/2,{font:wcF(fNm*0.76,600),color:'#9298bd',align:'left',maxW:A.w*0.22});
+    wcT(x,r.mt,A.x+A.w-26*u,ry+rowH/2,{font:wcF(fNm,800),color:'#f0d486',align:'right'});
   });
-  y+=rest.length*(SEG.row+SEG.gap)*u*k+SEG.tot*u*k*0.5;
+  y+=rest.length?rest.length*(rowH+GAP):0;
   const o=wcOverview(st);
-  wcT(x,o.games+' '+T('wcGamesUnit')+' · '+o.players+' '+T('wcPlayersUnit'),A.x+A.w/2,y,{font:wcF(23*k,600),color:'#9298bd'});
+  wcT(x,o.games+' '+T('wcGamesUnit')+' · '+o.players+' '+T('wcPlayersUnit'),A.x+A.w/2,y+TOT/2,{font:wcF(23,600),color:'#9298bd'});
 }
 async function wcCardMatch(x,A,u,st){
   const g=st.games.filter(q=>q.id===S.statsGame)[0]; if(!g) return;
