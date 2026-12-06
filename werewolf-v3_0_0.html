@@ -949,6 +949,7 @@
   .tfull .tf-sub{margin-top:1.2vmin;font-weight:800;line-height:1.3;color:#f0908e;text-align:center;
     font-size:clamp(15px,min(5vw,6.4vh),52px);padding:0 4vw}
   .tfull .tf-sub:empty{display:none}
+  .tfull .tf-sub2{color:#eaa6cf;font-size:clamp(14px,min(4.4vw,5.6vh),46px);margin-top:.6vmin}
   /* v3.31.1 — iPad ยังขึ้นแถบเทาหลังข้อความป้ายหมดเวลา */
   .daytimer,.tfull,.tfull *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 </style>
@@ -960,7 +961,7 @@
 <div id="fade-overlay"></div>
 <div id="sunrise-overlay"><div class="duskDarken"></div><div class="duskFog"></div><div class="sunriseGlow"></div><div class="sunDisc"></div><div class="dayCloud dc1"></div><div class="dayCloud dc2"></div><div class="sunRay sunRay1"></div><div class="sunRay sunRay2"></div><div class="bird b1"></div><div class="bird b2"></div><div class="dayMote dm1"></div><div class="dayMote dm2"></div><div class="dayMote dm3"></div><div class="transLabel"></div></div>
 <div id="night-overlay"><div class="duskClouds dc1"></div><div class="duskClouds dc2"></div><div class="moonGlow"></div><div class="bat bt1"></div><div class="bat bt2"></div><div class="nightFog"></div><div class="transLabel"></div></div>
-<div id="verbadge">v3.31.1</div>
+<div id="verbadge">v3.31.2</div>
 
 <script>
 /* กันจอว่าง (v3.30.1) — สคริปต์หลักอยู่ใน <script> ถัดไป (~27MB)
@@ -2813,6 +2814,27 @@ function fmtTimerPlain(){
   return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 }
 // v3.31.1 — บรรทัดสองบนนาฬิกาเต็มจอ: เหยื่อพิษแวมไพร์ที่รอเฉลยตอนปิดนาฬิกา
+function tfLoverNames(){
+  if(!G||!G.timerExpired||!G._vampAfterClock) return [];
+  const v=G.vampireVictim;
+  if(v==null||!G.alive||!G.alive[v]) return [];
+  const gone={}; gone[v]=1;
+  const q=[v], out=[];
+  while(q.length){
+    const i=q.shift();
+    (G.loverPairs||[]).forEach(pair=>{
+      if(!pair||pair.indexOf(i)<0) return;
+      const o=pair[0]===i?pair[1]:pair[0];
+      if(o==null||gone[o]||!G.alive[o]||!S.players[o]) return;
+      gone[o]=1; q.push(o); out.push(S.players[o].name);
+    });
+  }
+  return out;
+}
+function tfLoverLine(){
+  const n=tfLoverNames();
+  return n.length?T('loverBondDeath',{name:esc(n.join(', '))}):'';
+}
 function tfVampLine(){
   if(!G||!G.timerExpired||!G._vampAfterClock) return '';
   if(G.vampireVictim==null||!S.players[G.vampireVictim]) return '';
@@ -2830,6 +2852,7 @@ function viewTimerFull(){
     <div class="tf-day">${T('phaseDay',{n:G.dayNo})}</div>
     <div class="tf-time" id="daytimerBig">${G.timerExpired?T('timerUpOnly'):fmtTimerPlain()}</div>
     <div class="tf-sub" id="daytimerSub">${tfVampLine()}</div>
+    <div class="tf-sub tf-sub2" id="daytimerSub2">${tfLoverLine()}</div>
     <div class="tf-hint">${T('tapToClose')}</div>
   </div>`;
 }
@@ -2877,6 +2900,8 @@ function tickTimer(){
     if(bg0) bg0.textContent=T('timerUpOnly');
     const sb0=document.getElementById('daytimerSub');
     if(sb0) sb0.innerHTML=tfVampLine();
+    const sb1=document.getElementById('daytimerSub2');
+    if(sb1) sb1.innerHTML=tfLoverLine();
     if(tf0){ tf0.classList.remove('warn','danger'); tf0.classList.add('up'); }
     clearSel();
     stopTimer(); return;
@@ -3224,11 +3249,13 @@ function resolveVampireVictimNow(){
   if(!(G && G.vampireVictim!=null && G.alive[G.vampireVictim])) return false;
   G.deaths=[]; G.hunterQueue=[]; G.afterHunter='dayStay';
   const _vn=S.players[G.vampireVictim].name;
+  // v3.31.2 — ตั้ง banner ก่อน killChain ไม่งั้นสายคู่รักจะไม่ถูกบันทึก
+  G.banner={type:'exec',deaths:[],vampireKilled:_vn,loverDeaths:[]};
   killChain([G.vampireVictim]);
   logEvent('actVampireKilled',{target:_vn});
   playSound('vampirePoison');   // เล่นครั้งเดียวตอนตายจริง
   G.vampireVictim=null;
-  G.banner={type:'exec',deaths:[...G.deaths],vampireKilled:_vn};
+  G.banner.deaths=[...G.deaths];
   stopTimer();
   finishResolution();
   return true;
@@ -5514,20 +5541,38 @@ async function wcCardPlayer(x,A,u,st){
   const p=st.P[S.statsPlayer]; if(!p) return;
   const tt=wcTitlesFor(st,p.key);
   const roles=Object.keys(p.role).sort((a,b)=>(p.role[b].g-p.role[a].g)||(p.role[b].w-p.role[a].w));
-  // สูงรวมของเนื้อหา (หน่วย u, k=1) -> ใช้คำนวณ k และจัดกึ่งกลางแนวตั้ง ไม่ให้เหลือที่ว่างก้อนใหญ่
-  const SEG={av:184,g1:26,name:54,g2:tt.length?44:0,ttl:tt.length?30:0,g3:40,big:132,g4:16,sm:104,g5:30,role:roles.length?150:0};
-  let base=0; for(const kk in SEG) base+=SEG[kk];
-  const k=Math.min(1.4,Math.max(.72,A.h/(base*u)));
-  const H=base*u*k;
+  const FORD=['village','wolf'];
+  const facs=Object.keys(p.fac||{}).filter(f=>p.fac[f]&&p.fac[f].g>0).sort((a,b)=>{
+    const ia=FORD.indexOf(a), ib=FORD.indexOf(b);
+    if(ia>=0||ib>=0) return (ia<0?9:ia)-(ib<0?9:ib);
+    return p.fac[b].g-p.fac[a].g;
+  }).slice(0,5);
+  const hasT=tt.length>0;
+  // v3.31.2 \u2014 \u0e01\u0e32\u0e23\u0e4c\u0e14\u0e41\u0e0a\u0e23\u0e4c\u0e23\u0e32\u0e22\u0e1a\u0e38\u0e04\u0e04\u0e25 = \u0e2a\u0e48\u0e27\u0e19\u0e2b\u0e31\u0e27 + \u0e1c\u0e25\u0e07\u0e32\u0e19\u0e41\u0e15\u0e48\u0e25\u0e30\u0e1d\u0e48\u0e32\u0e22 + \u0e1c\u0e25\u0e07\u0e32\u0e19\u0e23\u0e32\u0e22\u0e1a\u0e17\u0e1a\u0e32\u0e17
+  const SEC=36, FBAR=58, RROW=54, GS=26;
+  function plan(withSm){
+    const SEG={av:170,g1:22,name:52,g2:hasT?36:0,ttl:hasT?28:0,g3:30,big:124,g4:14,sm:withSm?98:0};
+    let head=0; for(const kk in SEG) head+=SEG[kk];
+    const fac=facs.length?(GS+SEC+facs.length*FBAR):0;
+    const base=head+fac+(roles.length?(GS+SEC+3*RROW):0);
+    const k=Math.min(1.05,Math.max(.6,A.h/(base*u)));
+    const fixed=(head+fac+(roles.length?(GS+SEC):0))*u*k;
+    const nr=roles.length?Math.max(0,Math.min(roles.length,Math.floor((A.h-fixed)/(RROW*u*k)))):0;
+    return {SEG:SEG,head:head,fac:fac,k:k,fixed:fixed,nr:nr};
+  }
+  let L=plan(true);
+  if(L.nr<2 && roles.length>2) L=plan(false);     // \u0e08\u0e2d\u0e40\u0e25\u0e47\u0e01 \u2014 \u0e22\u0e2d\u0e21\u0e15\u0e31\u0e14\u0e41\u0e16\u0e27\u0e15\u0e31\u0e27\u0e40\u0e25\u0e02\u0e23\u0e2d\u0e07 \u0e40\u0e2d\u0e32\u0e1a\u0e17\u0e1a\u0e32\u0e17\u0e04\u0e37\u0e19\u0e21\u0e32
+  const SEG=L.SEG, k=L.k, nr=L.nr;
+  const H=L.fixed+nr*RROW*u*k+((roles.length>nr&&nr>0)?28*u*k:0);
   let y=A.y+Math.max(0,(A.h-H)/2);
   const r=SEG.av*u*k/2;
   await wcAv(x,p.key,p.name,A.x+A.w/2,y+r,r,'rgba(224,184,74,.85)');
   y+=SEG.av*u*k+SEG.g1*u*k;
   wcT(x,p.name,A.x+A.w/2,y+SEG.name*u*k/2,{font:wcF(SEG.name*u*k*0.82,900),maxW:A.w-40*u});
   y+=SEG.name*u*k;
-  if(tt.length){
+  if(hasT){
     y+=SEG.g2*u*k;
-    wcT(x,tt[0].icon+' '+tt[0].title,A.x+A.w/2,y,{font:wcF(28*k,700),color:'#f0d486',maxW:A.w-40*u});
+    wcT(x,tt[0].icon+' '+tt[0].title,A.x+A.w/2,y,{font:wcF(27*k,700),color:'#f0d486',maxW:A.w-40*u});
     y+=SEG.ttl*u*k;
   }
   y+=SEG.g3*u*k;
@@ -5535,25 +5580,57 @@ async function wcCardPlayer(x,A,u,st){
   wcTile(x,A.x,y,gw,th,String(p.games),T('wcGamesPlayed'),u);
   wcTile(x,A.x+gw+12*u,y,gw,th,String(p.wins),T('wcVictories'),u);
   wcTile(x,A.x+(gw+12*u)*2,y,gw,th,pct(p.wins,p.games)+'%',T('wcWinRate'),u);
-  y+=th+SEG.g4*u*k;
-  const sh=SEG.sm*u*k;
-  wcTile(x,A.x,y,gw,sh,pct(p.alive,p.games)+'%',T('wcSurvival'),u,'#5b9bd5');
-  wcTile(x,A.x+gw+12*u,y,gw,sh,String(p.voted),T('wcVotedOut'),u,'#5b9bd5');
-  wcTile(x,A.x+(gw+12*u)*2,y,gw,sh,String(p.d1),T('wcFirstNight'),u,'#5b9bd5');
-  y+=sh+SEG.g5*u*k;
-  if(roles.length){
-    const id=roles[0], d=p.role[id], ro=roleById(id), bh=SEG.role*u*k;
-    x.save(); x.fillStyle='rgba(40,34,14,.5)'; wcRR(x,A.x,y,A.w,bh,20*u); x.fill();
-    x.strokeStyle='rgba(224,184,74,.3)'; x.lineWidth=2*u; x.stroke(); x.restore();
-    const ic=ro&&ro.img?await wcLoadImg(ro.img):null;
-    const px=A.x+26*u, cy=y+bh/2, rr=bh*0.33;
-    if(ic){ x.save(); x.beginPath(); x.arc(px+rr,cy,rr,0,Math.PI*2); x.clip(); x.drawImage(ic,px,cy-rr,rr*2,rr*2); x.restore(); }
-    else wcT(x,remj(id),px+rr,cy,{font:wcF(rr*1.3)});
-    const tx=px+rr*2+24*u, tw=A.w-(rr*2+200*u);
-    wcT(x,T('wcMostPlayed'),tx,cy-bh*0.26,{font:wcF(22*k,600),color:'#9298bd',align:'left',maxW:tw});
-    wcT(x,rname(id),tx,cy+bh*0.02,{font:wcF(34*k,900),align:'left',maxW:tw});
-    wcT(x,d.g+' '+T('wcTimesUnit')+' · '+T('statsWins')+' '+d.w,tx,cy+bh*0.28,{font:wcF(22*k,600),color:'#9298bd',align:'left',maxW:tw});
-    wcT(x,pct(d.w,d.g)+'%',A.x+A.w-30*u,cy,{font:wcF(42*k,900),color:'#f0d486',align:'right'});
+  y+=th;
+  if(SEG.sm){
+    y+=SEG.g4*u*k;
+    const sh=SEG.sm*u*k;
+    wcTile(x,A.x,y,gw,sh,pct(p.alive,p.games)+'%',T('wcSurvival'),u,'#5b9bd5');
+    wcTile(x,A.x+gw+12*u,y,gw,sh,String(p.voted),T('wcVotedOut'),u,'#5b9bd5');
+    wcTile(x,A.x+(gw+12*u)*2,y,gw,sh,String(p.d1),T('wcFirstNight'),u,'#5b9bd5');
+    y+=sh;
+  }
+  const sech=(icon,txt,yy)=>{
+    wcT(x,icon+' '+txt,A.x+2*u,yy,{font:wcF(24*k,800),color:'rgba(224,184,74,.92)',align:'left',maxW:A.w*0.7});
+    x.save(); x.strokeStyle='rgba(224,184,74,.22)'; x.lineWidth=2*u;
+    x.beginPath(); x.moveTo(A.x+A.w*0.72,yy); x.lineTo(A.x+A.w,yy); x.stroke(); x.restore();
+  };
+  if(facs.length){
+    y+=GS*u*k;
+    sech('\u2694\ufe0f',T('wcFactionPerf'),y+SEC*u*k/2);
+    y+=SEC*u*k;
+    const bh=FBAR*u*k;
+    facs.forEach(f=>{
+      const d=p.fac[f], rt=pct(d.w,d.g), ty=y+bh*0.30, tr=y+bh*0.66;
+      wcT(x,facLabel(f),A.x+2*u,ty,{font:wcF(23*k,700),align:'left',maxW:A.w*0.40});
+      wcT(x,rt+'%',A.x+A.w-2*u,ty,{font:wcF(23*k,900),color:'#f0d486',align:'right'});
+      x.save(); x.font=wcF(23*k,900); const pw=x.measureText(rt+'%').width; x.restore();
+      wcT(x,d.g+' '+T('wcGamesUnit')+' \u00b7 '+T('statsWins')+' '+d.w,A.x+A.w-pw-20*u,ty,
+        {font:wcF(20*k,600),color:'#9298bd',align:'right',maxW:A.w*0.40});
+      const trk=11*u*k;
+      x.save(); x.fillStyle='rgba(10,14,38,.8)'; wcRR(x,A.x,tr,A.w,trk,trk/2); x.fill();
+      x.fillStyle=facColor(f); wcRR(x,A.x,tr,Math.max(trk,A.w*rt/100),trk,trk/2); x.fill(); x.restore();
+      y+=bh;
+    });
+  }
+  if(nr>0){
+    y+=GS*u*k;
+    sech('\ud83c\udfad',T('wcCharPerf'),y+SEC*u*k/2);
+    y+=SEC*u*k;
+    const rh=RROW*u*k, show=roles.slice(0,nr);
+    for(let i=0;i<show.length;i++){
+      const id=show[i], d=p.role[id], ry=y+i*rh, cy=ry+rh/2, ih=rh-7*u;
+      x.save(); x.fillStyle='rgba(10,14,38,.5)'; wcRR(x,A.x,ry,A.w,ih,12*u); x.fill(); x.restore();
+      const ro=roleById(id), rr2=ih*0.34, icx=A.x+20*u+rr2, icy=ry+ih/2;
+      const ic=ro&&ro.img?await wcLoadImg(ro.img):null;
+      if(ic){ x.save(); x.beginPath(); x.arc(icx,icy,rr2,0,Math.PI*2); x.clip(); x.drawImage(ic,icx-rr2,icy-rr2,rr2*2,rr2*2); x.restore(); }
+      else wcT(x,remj(id),icx,icy,{font:wcF(rr2*1.25)});
+      wcT(x,rname(id),icx+rr2+16*u,icy,{font:wcF(23*k,700),align:'left',maxW:A.w*0.32});
+      wcT(x,pct(d.w,d.g)+'%',A.x+A.w/2,icy,{font:wcF(24*k,900),color:'#f0d486',maxW:A.w*0.14});
+      wcT(x,d.g+' '+T('wcTimesUnit')+' \u00b7 '+T('statsWins')+' '+d.w,A.x+A.w-20*u,icy,
+        {font:wcF(20*k,600),color:'#9298bd',align:'right',maxW:A.w*0.28});
+    }
+    if(roles.length>nr)
+      wcT(x,'+'+(roles.length-nr),A.x+A.w/2,y+nr*rh+2*u,{font:wcF(21*k,700),color:'#9298bd'});
   }
 }
 async function wcCardRank(x,A,u,st){
