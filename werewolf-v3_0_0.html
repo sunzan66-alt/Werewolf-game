@@ -314,9 +314,15 @@
     border:1px solid var(--line);cursor:pointer}
   .wc-row:active{background:rgba(224,184,74,.12)}
   .wc-row .wc-no{flex:0 0 22px;text-align:center;font-size:12px;font-weight:800;color:var(--muted)}
-  .wc-row .wc-nm{flex:1;min-width:0;font-size:13px;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .wc-row .wc-mv{flex:0 0 auto;font-size:13px;font-weight:800;color:#f0d486}
-  .wc-row .wc-sv{flex:0 0 auto;font-size:11px;color:var(--muted);min-width:62px;text-align:right}
+  .wc-row .wc-nm{flex:1 1 0;min-width:0;font-size:13px;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .wc-row .wc-mv{flex:0 0 27%;text-align:center;font-size:13px;font-weight:800;color:#f0d486;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .wc-row .wc-sv{flex:1 1 0;min-width:62px;font-size:11px;color:var(--muted);text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  /* v3.31.1 — แถวอันดับ: ชื่อกับจำนวนเกมชิดซ้าย จำนวนชนะอยู่กลาง */
+  .wc-row .wc-lf{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:9px}
+  .wc-row .wc-nmw{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:1px;overflow:hidden}
+  .wc-row .wc-nmw .wc-nm{flex:0 0 auto;font-size:14px}
+  .wc-row .wc-nmw .wc-sv{flex:0 0 auto;min-width:0;text-align:left}
+  .wc-row .wc-pad{flex:1 1 0;min-width:0}
   /* ค้นหา / เรียง */
   .wc-tools{display:flex;gap:7px;margin-bottom:8px}
   .wc-search{flex:1;min-width:0;padding:9px 12px;border-radius:11px;background:rgba(10,14,38,.6);border:1px solid var(--line);
@@ -939,6 +945,12 @@
   .tfull.warn .tf-time{color:#f0b25a}
   .tfull.danger .tf-time{color:#f0908e}
   .tfull.up .tf-time{color:#f0908e;animation:tpulse 1s ease-in-out infinite;font-size:clamp(30px,min(11vw,16vh),120px)}
+  /* v3.31.1 — บรรทัดสองบนนาฬิกาเต็มจอ (เหยื่อพิษแวมไพร์) */
+  .tfull .tf-sub{margin-top:1.2vmin;font-weight:800;line-height:1.3;color:#f0908e;text-align:center;
+    font-size:clamp(15px,min(5vw,6.4vh),52px);padding:0 4vw}
+  .tfull .tf-sub:empty{display:none}
+  /* v3.31.1 — iPad ยังขึ้นแถบเทาหลังข้อความป้ายหมดเวลา */
+  .daytimer,.tfull,.tfull *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 </style>
 </head>
 <body>
@@ -948,7 +960,7 @@
 <div id="fade-overlay"></div>
 <div id="sunrise-overlay"><div class="duskDarken"></div><div class="duskFog"></div><div class="sunriseGlow"></div><div class="sunDisc"></div><div class="dayCloud dc1"></div><div class="dayCloud dc2"></div><div class="sunRay sunRay1"></div><div class="sunRay sunRay2"></div><div class="bird b1"></div><div class="bird b2"></div><div class="dayMote dm1"></div><div class="dayMote dm2"></div><div class="dayMote dm3"></div><div class="transLabel"></div></div>
 <div id="night-overlay"><div class="duskClouds dc1"></div><div class="duskClouds dc2"></div><div class="moonGlow"></div><div class="bat bt1"></div><div class="bat bt2"></div><div class="nightFog"></div><div class="transLabel"></div></div>
-<div id="verbadge">v3.30.9</div>
+<div id="verbadge">v3.31.1</div>
 
 <script>
 /* กันจอว่าง (v3.30.1) — สคริปต์หลักอยู่ใน <script> ถัดไป (~27MB)
@@ -1652,7 +1664,7 @@ th:{
   skipToolTitle:'ข้ามสกิลนี้คืนนี้', morningBtnDisabled:'🌅 เช้าแล้ว — ทำสกิลให้ครบตามลำดับก่อน', morningBtn:'🌅 เช้าแล้ว — สรุปกลางคืน',
 
   // ===== day phase =====
-  timerExpired:'⏰ หมดเวลา! โหวตได้เลย', silencedAliveNote:'🤐 {name} ห้ามพูด',
+  timerExpired:'⏰ หมดเวลา! โหวตได้เลย', timerUpOnly:'⏰ หมดเวลา', silencedAliveNote:'🤐 {name} ห้ามพูด',
   mayorVoteNote:'🎩 นายกโหวต = 2 เสียง (ถ้าเปิดตัวแล้ว)', ghostVoteNote:'👻 วิญญาณยังโหวตได้วันนี้ (วันสุดท้าย)',
   executeSilencedBtn:'⚖️ ประหารคนเผลอพูด', pacifistBtn:'🕊️ นักสันติ',
   dayInstruction:'แตะเลือกคนที่ถูกโหวตออก (ไม่เลือก = ไม่ประหาร)',
@@ -2009,7 +2021,7 @@ en:{
   stepInfo:'▶️ Up next: {label} — use the skill or tap "Skip this skill" before moving on',
   skipToolTitle:'Skip this skill tonight', morningBtnDisabled:'🌅 Finish all night actions first.', morningBtn:'🌅 Morning — Resolve Night',
 
-  timerExpired:"⏰ Time's up! Cast your vote!", silencedAliveNote:'🤐 {name} is silenced.',
+  timerExpired:"⏰ Time's up! Cast your vote!", timerUpOnly:"⏰ Time's up", silencedAliveNote:'🤐 {name} is silenced.',
   mayorVoteNote:'🎩 Mayor vote = 2 votes (if revealed)', ghostVoteNote:'👻 Ghost can still vote today (last day)',
   executeSilencedBtn:'⚖️ Execute the one who spoke', pacifistBtn:'🕊️ Pacifist',
   dayInstruction:'Tap to select who is voted out (none = no execution)',
@@ -2800,12 +2812,24 @@ function fmtTimerPlain(){
   const s=Math.max(0,Math.ceil((G.timerEnd-Date.now())/1000));
   return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 }
+// v3.31.1 — บรรทัดสองบนนาฬิกาเต็มจอ: เหยื่อพิษแวมไพร์ที่รอเฉลยตอนปิดนาฬิกา
+function tfVampLine(){
+  if(!G||!G.timerExpired||!G._vampAfterClock) return '';
+  if(G.vampireVictim==null||!S.players[G.vampireVictim]) return '';
+  return T('convertedToVampire',{name:esc(S.players[G.vampireVictim].name)});
+}
+// โหมดการ์ดจริงวันแรกยังโหวตไม่ได้ — ป้ายหมดเวลาจึงต้องไม่ชวนให้โหวต
+function dayTimerUpLabel(){
+  return (G && !S.noMod && S.cardMode && G.dayNo===1) ? T('timerUpOnly') : T('timerExpired');
+}
+function clearSel(){ try{ const sl=window.getSelection&&window.getSelection(); if(sl&&sl.removeAllRanges) sl.removeAllRanges(); }catch(e){} }
 // จอเต็ม — overlay ทับหน้าเดิม (ห้ามแทนที่ เพราะ tickTimer() หยุดเดินถ้าหา #daytimer ไม่เจอ)
 function viewTimerFull(){
   if(!G||!G.timerBig||G.phase!=='day'||!(S.timerMin>0)) return '';
   return `<div class="tfull ${G.timerExpired?'up':''}" id="tfull">
     <div class="tf-day">${T('phaseDay',{n:G.dayNo})}</div>
-    <div class="tf-time" id="daytimerBig">${G.timerExpired?T('timerExpired'):fmtTimerPlain()}</div>
+    <div class="tf-time" id="daytimerBig">${G.timerExpired?T('timerUpOnly'):fmtTimerPlain()}</div>
+    <div class="tf-sub" id="daytimerSub">${tfVampLine()}</div>
     <div class="tf-hint">${T('tapToClose')}</div>
   </div>`;
 }
@@ -2848,10 +2872,13 @@ function tickTimer(){
       if(G.timerBig && G.vampireVictim!=null && G.alive[G.vampireVictim]){ G._vampAfterClock=true; }
       else if(resolveVampireVictimNow()) return;
     }
-    el.classList.add('up'); el.textContent=T('timerExpired');
+    el.classList.add('up'); el.textContent=dayTimerUpLabel();
     const bg0=document.getElementById('daytimerBig'), tf0=document.getElementById('tfull');
-    if(bg0) bg0.textContent=T('timerExpired');
+    if(bg0) bg0.textContent=T('timerUpOnly');
+    const sb0=document.getElementById('daytimerSub');
+    if(sb0) sb0.innerHTML=tfVampLine();
     if(tf0){ tf0.classList.remove('warn','danger'); tf0.classList.add('up'); }
+    clearSel();
     stopTimer(); return;
   }
   const s=Math.ceil(rem/1000);
@@ -4332,7 +4359,7 @@ function ppSafeCell(i){
 }
 const ppSafeGrid=()=>{ const order=(G.playerTurnOrder&&G.playerTurnOrder.length===S.players.length)?G.playerTurnOrder:S.players.map((p,i)=>i); return `<div class="ggrid">${order.map(i=>teamOf(i)==='mod'?'':ppSafeCell(i)).join('')}</div>`; };
 function viewPassPhoneDay(){
-  const tm=S.timerMin>0?`<div class="daytimer ${G.timerExpired?'up':''}" id="daytimer">${G.timerExpired?T('timerExpired'):fmtTimer()}</div>`:'';
+  const tm=S.timerMin>0?`<div class="daytimer ${G.timerExpired?'up':''}" id="daytimer">${G.timerExpired?dayTimerUpLabel():fmtTimer()}</div>`:'';
   const silentAlive=G.silenced!=null&&G.alive[G.silenced];
   const notes=[];
   if(silentAlive) notes.push(T('silencedAliveNote',{name:'<b>'+esc(S.players[G.silenced].name)+'</b>'}));
@@ -4721,7 +4748,7 @@ function viewGame(){
    }
   } else if(G.phase==='day'){
    if(S.noMod){ body=viewPassPhoneDay(); } else {
-    const tm=S.timerMin>0?`<div class="daytimer ${G.timerExpired?'up':''}" id="daytimer">${G.timerExpired?T('timerExpired'):fmtTimer()}</div>`:'';
+    const tm=S.timerMin>0?`<div class="daytimer ${G.timerExpired?'up':''}" id="daytimer">${G.timerExpired?dayTimerUpLabel():fmtTimer()}</div>`:'';
     const silentAlive=G.silenced!=null&&G.alive[G.silenced];
     // เตือนความจำ — รวมไว้ในกล่องสรุปด้านบน (ตัวอักษรเล็ก ไม่มีกรอบ)
     const notes=[];
@@ -5537,11 +5564,11 @@ async function wcCardRank(x,A,u,st){
   const rows=wcRankRows(st,cat), top=rows.slice(0,3);
   const restAll=rows.slice(3,10);                 // อันดับ 4–10
   const HOF=24*u, G1=30*u, CAT=46*u, G2=36*u, G3=22*u, TOT=36*u;
-  const GAP=9*u, MINROW=42*u, MAXROW=84*u, MINPOD=190*u, MAXPOD=330*u;
+  const GAP=9*u, MINROW=42*u, PREFROW=48*u, MAXROW=84*u, MINPOD=190*u, MAXPOD=360*u;
   // ย่อ podium ก่อน เพื่อให้อันดับ 4–10 ลงครบ — ตัดแถวทิ้งเป็นทางเลือกสุดท้าย
   let nr=restAll.length, podH=MAXPOD, rowH=MAXROW;
   for(;;){
-    const need=nr?nr*(MINROW+GAP):0;
+    const need=nr?nr*(PREFROW+GAP):0;
     podH=Math.max(MINPOD,Math.min(MAXPOD,A.h-HOF-G1-CAT-G2-G3-TOT-need));
     const avail=A.h-HOF-G1-CAT-G2-podH-G3-TOT;
     rowH=nr?Math.min(MAXROW,(avail-nr*GAP)/nr):0;
@@ -5557,11 +5584,11 @@ async function wcCardRank(x,A,u,st){
   y+=CAT+G2;
   const MED=['🥇','🥈','🥉'];
   const RING=['rgba(224,184,74,.9)','rgba(200,208,224,.8)','rgba(203,138,84,.85)'];
-  const kp=podH/(330*u), cw=A.w/3, podTop=y;
+  const kp=podH/(400*u), cw=A.w/3, podTop=y;
   const order=top.length>=3?[1,0,2]:(top.length===2?[1,0]:[0]);
   // v3.30.9 — ก้นวงกลมทั้งสามรูปอยู่ระดับเดียวกัน และทุกบรรทัดข้อความใช้เส้นเดียวกัน
   // ไม่งั้นกลางขึ้นแล้วดึงข้อความขึ้นตาม — การ์ดจะดูเบี้ยว
-  const rBig=94*u*kp, rSm=78*u*kp;
+  const rBig=podH*0.345, rSm=podH*0.255;
   const cyBig=podTop+26*u*kp+rBig, baseline=cyBig+rBig;
   const tN=baseline+30*u*kp, tV=baseline+66*u*kp, tS=baseline+98*u*kp;
   for(let i=0;i<order.length;i++){
@@ -5570,21 +5597,22 @@ async function wcCardRank(x,A,u,st){
     const rr=big?rBig:rSm, cy=baseline-rr;
     wcT(x,MED[Math.min(2,r.rank-1)],cx,cy-rr-22*u*kp,{font:wcF(34*kp)});
     await wcAv(x,r.key,r.name,cx,cy,rr,RING[Math.min(2,r.rank-1)]);
-    wcT(x,r.name,cx,tN,{font:wcF((big?29:27)*kp,800),maxW:cw-16*u});
-    wcT(x,r.mt,cx,tV,{font:wcF((big?34:31)*kp,900),color:'#f0d486',maxW:cw-16*u});
+    wcT(x,r.name,cx,tN,{font:wcF((big?31:28)*kp,800),maxW:cw-14*u});
+    wcT(x,r.mt,cx,tV,{font:wcF((big?37:33)*kp,900),color:'#f0d486',maxW:cw-14*u});
     wcT(x,r.s,cx,tS,{font:wcF(20*kp,600),color:'#9298bd',maxW:cw-12*u});
   }
   y=podTop+podH+G3;
   const fNm=Math.max(17*u,Math.min(30*u,rowH*0.40));
-  const avR=rowH*0.44, avCx=A.x+52*u+avR;
+  const avR=rowH*0.47, avCx=A.x+52*u+avR;
+  // v3.31.1 — ชื่อกับจำนวนเกมชิดซ้ายเป็นคอลัมน์เดียวกัน จำนวนชนะอยู่กลางการ์ด
   for(let i=0;i<rest.length;i++){
-    const r=rest[i], ry=y+i*(rowH+GAP), cy=ry+rowH/2;
+    const r=rest[i], ry=y+i*(rowH+GAP), cy=ry+rowH/2, nx=avCx+avR+14*u;
     x.save(); x.fillStyle='rgba(10,14,38,.5)'; wcRR(x,A.x,ry,A.w,rowH,13*u); x.fill(); x.restore();
     wcT(x,String(r.rank),A.x+30*u,cy,{font:wcF(fNm*0.9,800),color:'#9298bd'});
-    await wcAv(x,r.key,r.name,avCx,cy,avR,'rgba(224,184,74,.3)');   // v3.30.9 — รูปเล็กหน้าชื่อเหมือนในแอป
-    wcT(x,r.name,avCx+avR+14*u,cy,{font:wcF(fNm,700),align:'left',maxW:A.w*0.34});
-    wcT(x,r.s,A.x+A.w*0.60,cy,{font:wcF(fNm*0.76,600),color:'#9298bd',align:'left',maxW:A.w*0.20});
-    wcT(x,r.mt,A.x+A.w-26*u,cy,{font:wcF(fNm,800),color:'#f0d486',align:'right'});
+    await wcAv(x,r.key,r.name,avCx,cy,avR,'rgba(224,184,74,.3)');
+    wcT(x,r.name,nx,cy-rowH*0.17,{font:wcF(fNm,700),align:'left',maxW:A.w*0.25});
+    wcT(x,r.s,nx,cy+rowH*0.20,{font:wcF(fNm*0.72,600),color:'#9298bd',align:'left',maxW:A.w*0.25});
+    wcT(x,r.mt,A.x+A.w/2,cy,{font:wcF(fNm*1.05,800),color:'#f0d486',maxW:A.w*0.18});
   }
   y+=rest.length?rest.length*(rowH+GAP):0;
   const o=wcOverview(st);
@@ -5804,7 +5832,7 @@ function wcPodium(rows){
     const r=top[i];
     return '<div class="wc-pod '+cls(r)+'" data-statsplayer="'+esc(r.key)+'">'
       +'<span class="wc-rk">'+(WC_MEDAL[r.rank]||('#'+r.rank))+'</span>'
-      +avatarHTML(r.key,r.name,r.rank===1?56:46,ring(r))
+      +avatarHTML(r.key,r.name,r.rank===1?76:58,ring(r))
       +'<span class="wc-nm">'+esc(r.name)+'</span>'
       +'<span class="wc-mv">'+esc(r.mt)+'</span>'
       +'<span class="wc-sv">'+esc(r.s)+'</span></div>';
@@ -5820,9 +5848,9 @@ function viewStatsRank(st){
   html+='<div class="wc-fade">'+wcPodium(rows);
   const rest=rows.slice(3);
   if(rest.length) html+='<div class="wc-rows">'+rest.map(r=>'<div class="wc-row" data-statsplayer="'+esc(r.key)+'">'
-      +'<span class="wc-no">'+r.rank+'</span>'+avatarHTML(r.key,r.name,26)
-      +'<span class="wc-nm">'+esc(r.name)+'</span><span class="wc-mv">'+esc(r.mt)+'</span>'
-      +'<span class="wc-sv">'+esc(r.s)+'</span></div>').join('')+'</div>';
+      +'<span class="wc-lf"><span class="wc-no">'+r.rank+'</span>'+avatarHTML(r.key,r.name,34)
+      +'<span class="wc-nmw"><span class="wc-nm">'+esc(r.name)+'</span><span class="wc-sv">'+esc(r.s)+'</span></span></span>'
+      +'<span class="wc-mv">'+esc(r.mt)+'</span><span class="wc-pad"></span></div>').join('')+'</div>';
   html+='</div><div class="wc-acts"><button class="wc-act" data-wcshare="rank">'+T('wcShare')+'</button></div>';
   return html;
 }
@@ -6920,10 +6948,10 @@ function bindGame(){
   document.querySelectorAll('[data-idrem]').forEach(el=>el.onclick=()=>idRem(+el.dataset.idrem));
   document.querySelectorAll('[data-idfill]').forEach(el=>el.onclick=()=>idFill(el.dataset.idfill));
   const dt=$('daytimer');
-  if(dt) dt.onclick=()=>{ G.timerBig=true; haptic('light'); acquireWakeLock(); render(); };
+  if(dt) dt.onclick=()=>{ G.timerBig=true; haptic('light'); clearSel(); acquireWakeLock(); render(); };
   const tfe=$('tfull');
   if(tfe) tfe.onclick=()=>{
-    G.timerBig=false; releaseWakeLock(); haptic('light');
+    G.timerBig=false; releaseWakeLock(); haptic('light'); clearSel();
     // v3.30.5 — พิษแวมไพร์ที่ค้างไว้ตอนหมดเวลา ออกฤทธิ์ตอนนี้
     if(G._vampAfterClock){ G._vampAfterClock=false; if(resolveVampireVictimNow()) return; }
     render();
