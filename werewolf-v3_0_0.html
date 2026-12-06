@@ -961,7 +961,7 @@
 <div id="fade-overlay"></div>
 <div id="sunrise-overlay"><div class="duskDarken"></div><div class="duskFog"></div><div class="sunriseGlow"></div><div class="sunDisc"></div><div class="dayCloud dc1"></div><div class="dayCloud dc2"></div><div class="sunRay sunRay1"></div><div class="sunRay sunRay2"></div><div class="bird b1"></div><div class="bird b2"></div><div class="dayMote dm1"></div><div class="dayMote dm2"></div><div class="dayMote dm3"></div><div class="transLabel"></div></div>
 <div id="night-overlay"><div class="duskClouds dc1"></div><div class="duskClouds dc2"></div><div class="moonGlow"></div><div class="bat bt1"></div><div class="bat bt2"></div><div class="nightFog"></div><div class="transLabel"></div></div>
-<div id="verbadge">v3.31.3</div>
+<div id="verbadge">v3.31.4</div>
 
 <script>
 /* กันจอว่าง (v3.30.1) — สคริปต์หลักอยู่ใน <script> ถัดไป (~27MB)
@@ -5732,16 +5732,30 @@ async function wcCardMatch(x,A,u,st){
   if(wins.length>show.length)
     wcT(x,'+'+(wins.length-show.length),A.x+A.w/2,y+show.length*(rowH+SEG.gap*u*k)+22*u,{font:wcF(24*k,700),color:'#9298bd'});
 }
+// v3.31.4 — หัวข้อหมวดแบบเดียวกับหน้าสถิติในแอป: ชื่อชิดซ้าย เส้นคั่นลากไปทางขวา
+function wcSech(x,A,u,k,icon,txt,yy){
+  wcT(x,icon+' '+txt,A.x+2*u,yy,{font:wcF(24*k,800),color:'rgba(224,184,74,.92)',align:'left',maxW:A.w*0.72});
+  x.save(); x.strokeStyle='rgba(224,184,74,.22)'; x.lineWidth=2*u;
+  x.beginPath(); x.moveTo(A.x+A.w*0.74,yy); x.lineTo(A.x+A.w,yy); x.stroke(); x.restore();
+}
 async function wcCardOverview(x,A,u,st){
   const o=wcOverview(st);
-  const awAll=wcAwards(st);
-  const SEG={t1:132,g1:14,t2:102,g2:36,donut:240,g3:34,hd:24,g4:28,aw:76,gap:9};
-  const fit=n=>SEG.t1+SEG.g1+SEG.t2+SEG.g2+SEG.donut+SEG.g3+(n?SEG.hd+SEG.g4+n*(SEG.aw+SEG.gap):0);
-  let na=Math.min(awAll.length,6);
-  while(na>0 && fit(na)*u>A.h) na--;
-  const base=fit(na);
-  const k=Math.min(1.35,Math.max(.72,A.h/(base*u)));
-  let y=A.y+Math.max(0,(A.h-base*u*k)/2);
+  const awAll=wcAwards(st).slice(0,6);
+  // v3.31.4 — วางให้เหมือนหน้าสถิติ: KPI, โดนัทในกรอบ, แล้วหอเกียรติยศเป็นการ์ดสองคอลัมน์
+  const nh=Math.min(3,Math.max(1,...awAll.map(a=>a.holders.length)));
+  const PAD=13, AWT=34, AWR=44, AWV=30;
+  const cardH=PAD*2+AWT+nh*AWR+AWV, cgap=14, rgap=12;
+  const SEG={t1:128,g1:14,t2:98,g2:30,sec:36,g2b:16,pan:268,g3:30,sec2:36,g3b:18};
+  let fx=0; for(const kk in SEG) fx+=SEG[kk];
+  const rowsOf=n=>Math.ceil(n/2);
+  const fit=n=>fx+(n?rowsOf(n)*cardH+(rowsOf(n)-1)*rgap:0);
+  let na=awAll.length;
+  const AH=A.h*0.97;                                   // กันเนื้อหาชนขอบบน/ล่างของการ์ด
+  let k=Math.min(1.3,Math.max(.66,AH/(fit(na)*u)));
+  while(na>2 && fit(na)*u*k>AH){ na-=2; k=Math.min(1.3,Math.max(.66,AH/(fit(na)*u))); }
+  const H=fit(na)*u*k;
+  let y=A.y+Math.max(0,(A.h-H)/2);
+
   const gw=(A.w-18*u)/2, th=SEG.t1*u*k;
   wcTile(x,A.x,y,gw,th,String(o.games),T('wcKpiGames'),u);
   wcTile(x,A.x+gw+18*u,y,gw,th,String(o.players),T('wcKpiPlayers'),u);
@@ -5750,7 +5764,14 @@ async function wcCardOverview(x,A,u,st){
   wcTile(x,A.x,y,gw,th2,String(o.avgNights),T('wcKpiAvgNights'),u,'#5b9bd5');
   wcTile(x,A.x+gw+18*u,y,gw,th2,String(o.avgPlayers),T('wcKpiAvgPlayers'),u,'#5b9bd5');
   y+=th2+SEG.g2*u*k;
-  const R=SEG.donut*u*k/2, cx=A.x+R+8*u, cy=y+R;
+
+  wcSech(x,A,u,k,'⚔️',T('wcFactionWins'),y+SEG.sec*u*k/2);
+  y+=(SEG.sec+SEG.g2b)*u*k;
+
+  const panH=SEG.pan*u*k;
+  x.save(); x.fillStyle='rgba(10,14,38,.45)'; wcRR(x,A.x,y,A.w,panH,18*u); x.fill();
+  x.strokeStyle='rgba(160,170,220,.18)'; x.lineWidth=2*u; x.stroke(); x.restore();
+  const R=panH*0.40, cx=A.x+26*u+R, cy=y+panH/2;
   let a0=-Math.PI/2;
   o.fac.forEach(f=>{
     const a1=a0+Math.PI*2*(o.games?f.n/o.games:0);
@@ -5758,28 +5779,40 @@ async function wcCardOverview(x,A,u,st){
     a0=a1;
   });
   wcT(x,String(o.games),cx,cy-6*u,{font:wcF(R*0.46,900)});
-  wcT(x,T('wcGamesUnit'),cx,cy+R*0.28,{font:wcF(R*0.18,600),color:'#9298bd'});
-  const lx=cx+R+22*u, lw=A.x+A.w-lx, show=o.fac.slice(0,5);
-  const lstep=Math.min(52*u*k,(R*1.7)/Math.max(1,show.length));
+  wcT(x,T('wcGamesUnit'),cx,cy+R*0.30,{font:wcF(R*0.19,600),color:'#9298bd'});
+  const lx=cx+R+26*u, show=o.fac.slice(0,5);
+  const lstep=Math.min(48*u*k,(panH-26*u)/Math.max(1,show.length));
+  const pcx=A.x+A.w-24*u, vcx=pcx-78*u*k;
   show.forEach((f,i)=>{
     const ly=cy-((show.length-1)*lstep)/2+i*lstep;
-    x.save(); x.fillStyle=facColor(f.k); wcRR(x,lx,ly-8*u,16*u,16*u,5*u); x.fill(); x.restore();
-    wcT(x,facShort(f.k),lx+28*u,ly,{font:wcF(26*k,700),align:'left',maxW:lw-165*u});
-    wcT(x,f.n+' · '+f.p+'%',A.x+A.w,ly,{font:wcF(26*k,800),color:'#f0d486',align:'right'});
+    x.save(); x.fillStyle=facColor(f.k); x.beginPath(); x.arc(lx+8*u,ly,8*u,0,Math.PI*2); x.fill(); x.restore();
+    wcT(x,winnerEmj(f.k)+' '+facShort(f.k),lx+28*u,ly,{font:wcF(25*k,700),align:'left',maxW:vcx-lx-70*u});
+    wcT(x,String(f.n),vcx,ly,{font:wcF(25*k,900),color:'#f0d486',align:'right'});
+    wcT(x,f.p+'%',pcx,ly,{font:wcF(23*k,600),color:'#9298bd',align:'right'});
   });
-  y+=R*2+SEG.g3*u*k;
+  y+=panH+SEG.g3*u*k;
+
   if(na>0){
-    wcT(x,'🏛️ '+T('wcHallOfFame'),A.x+A.w/2,y,{font:wcF(25*k,800),color:'rgba(224,184,74,.9)'});
-    y+=(SEG.hd+SEG.g4)*u*k;
-    const aw=awAll.slice(0,na), rh=SEG.aw*u*k;
+    wcSech(x,A,u,k,'🏛️',T('wcHallOfFame'),y+SEG.sec*u*k/2);
+    y+=(SEG.sec+SEG.g3b)*u*k;
+    const aw=awAll.slice(0,na), cw=(A.w-cgap*u)/2, ch=cardH*u*k;
     for(let i=0;i<aw.length;i++){
-      const a=aw[i], ry=y+i*(rh+SEG.gap*u*k);
-      x.save(); x.fillStyle='rgba(40,34,14,.4)'; wcRR(x,A.x,ry,A.w,rh,14*u); x.fill(); x.restore();
-      wcT(x,a.icon,A.x+34*u,ry+rh/2,{font:wcF(30*k)});
-      wcT(x,a.title,A.x+68*u,ry+rh/2,{font:wcF(24*k,700),color:'#f0d486',align:'left',maxW:A.w*0.42});
-      await wcAv(x,a.holders[0].key,a.holders[0].name,A.x+A.w*0.63,ry+rh/2,rh*0.3,null);
-      const hn=a.holders.slice(0,2).map(h=>h.name).join(', ')+(a.holders.length>2?' +'+(a.holders.length-2):'');
-      wcT(x,hn,A.x+A.w*0.63+rh*0.38,ry+rh/2,{font:wcF(24*k,800),align:'left',maxW:A.w*0.28});
+      const a=aw[i], bx=A.x+(i%2)*(cw+cgap*u), by=y+Math.floor(i/2)*(ch+rgap*u*k);
+      x.save(); x.fillStyle='rgba(40,34,14,.45)'; wcRR(x,bx,by,cw,ch,16*u); x.fill();
+      x.strokeStyle='rgba(224,184,74,.3)'; x.lineWidth=2*u; x.stroke(); x.restore();
+      wcT(x,a.icon+' '+a.title,bx+16*u,by+PAD*u*k+AWT*u*k/2,
+        {font:wcF(21*k,800),color:'#f0d486',align:'left',maxW:cw-28*u});
+      const hs=a.holders.slice(0,nh);
+      let hy=by+(PAD+AWT)*u*k+(nh-hs.length)*AWR*u*k/2;
+      for(let j=0;j<hs.length;j++){
+        const h=hs[j], hcy=hy+AWR*u*k/2, hr=AWR*u*k*0.36;
+        await wcAv(x,h.key,h.name,bx+18*u+hr,hcy,hr,'rgba(224,184,74,.55)');
+        wcT(x,h.name,bx+18*u+hr*2+12*u,hcy,{font:wcF(23*k,800),align:'left',maxW:cw-(hr*2+52*u)});
+        hy+=AWR*u*k;
+      }
+      const more=a.holders.length-hs.length;
+      wcT(x,a.val+(more>0?' · +'+more:''),bx+16*u,by+ch-PAD*u*k-AWV*u*k/2,
+        {font:wcF(19*k,700),color:'#9298bd',align:'left',maxW:cw-28*u});
     }
   }
 }
