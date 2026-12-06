@@ -961,7 +961,7 @@
 <div id="fade-overlay"></div>
 <div id="sunrise-overlay"><div class="duskDarken"></div><div class="duskFog"></div><div class="sunriseGlow"></div><div class="sunDisc"></div><div class="dayCloud dc1"></div><div class="dayCloud dc2"></div><div class="sunRay sunRay1"></div><div class="sunRay sunRay2"></div><div class="bird b1"></div><div class="bird b2"></div><div class="dayMote dm1"></div><div class="dayMote dm2"></div><div class="dayMote dm3"></div><div class="transLabel"></div></div>
 <div id="night-overlay"><div class="duskClouds dc1"></div><div class="duskClouds dc2"></div><div class="moonGlow"></div><div class="bat bt1"></div><div class="bat bt2"></div><div class="nightFog"></div><div class="transLabel"></div></div>
-<div id="verbadge">v3.31.2</div>
+<div id="verbadge">v3.31.3</div>
 
 <script>
 /* กันจอว่าง (v3.30.1) — สคริปต์หลักอยู่ใน <script> ถัดไป (~27MB)
@@ -5411,12 +5411,13 @@ function wcAwards(st){
   return out;
 }
 function wcAwardCard(a){
-  const h=a.holders[0];
-  const extra=a.holders.length>1?'<span class="wc-aw-val">'+T('wcShared',{n:a.holders.length})+'</span>':'';
-  return '<div class="wc-award tap" data-statsplayer="'+esc(h.key)+'">'
+  // v3.31.3 — ถือร่วมกันกี่คนก็โชว์ชื่อจริง สูงสุด 3 คน
+  const show=a.holders.slice(0,3), more=a.holders.length-show.length, sz=show.length>1?24:30;
+  return '<div class="wc-award tap" data-statsplayer="'+esc(show[0].key)+'">'
     +'<div class="wc-at"><i>'+a.icon+'</i>'+esc(a.title)+'</div>'
-    +'<div class="wc-aw-who">'+avatarHTML(h.key,h.name,30,'gold')+'<span class="wc-nm">'+esc(h.name)+'</span></div>'
-    +'<div class="wc-aw-val">'+esc(a.val)+(extra?' \u00b7 '+T('wcShared',{n:a.holders.length}):'')+'</div></div>';
+    +show.map(h=>'<div class="wc-aw-who">'+avatarHTML(h.key,h.name,sz,'gold')
+      +'<span class="wc-nm">'+esc(h.name)+'</span></div>').join('')
+    +'<div class="wc-aw-val">'+esc(a.val)+(more>0?' \u00b7 +'+more:'')+'</div></div>';
 }
 function viewStatsOverview(st){
   const o=wcOverview(st);
@@ -5465,11 +5466,14 @@ function wcT(x,txt,px,py,o){
   x.save();
   x.font=o.font||wcF(28);
   x.fillStyle=o.color||'#eceefb';
-  x.textAlign=o.align||'center';
   x.textBaseline=o.base||'middle';
+  x.textAlign='left';   // v3.31.3 — คำนวณตำแหน่งเอง iOS ไม่ทำตาม textAlign บน canvas ที่ไม่ได้อยู่ใน DOM
   const t=o.maxW?wcFit(x,txt,o.maxW):String(txt==null?'':txt);
+  const al=o.align||'center';
+  let dx=0;
+  if(al!=='left'){ const tw=x.measureText(t).width; dx=(al==='right')?-tw:-tw/2; }
   if(o.shadow){ x.shadowColor='rgba(0,0,0,.7)'; x.shadowBlur=o.shadow; }
-  x.fillText(t,px,py);
+  x.fillText(t,px+dx,py);
   x.restore();
   return t;
 }
@@ -5514,9 +5518,9 @@ function wcBg(x,W,H){
   x.save(); x.strokeStyle='rgba(224,184,74,.28)'; x.lineWidth=Math.max(2,W*0.0035);
   wcRR(x,W*0.025,W*0.025,W-W*0.05,H-W*0.05,W*0.035); x.stroke(); x.restore();
 }
-async function wcHeader(x,W,u){
+async function wcHeader(x,W,H,u){
   const lg=await wcLoadImg(WWLOGO);
-  let y=92*u;
+  let y=92*u+Math.max(0,Math.min(1,(H/W-1.25)/0.53))*70*u;   // v3.31.3 — 9:16 ขยับโลโก้ลงมา
   if(lg){ const d=132*u; x.drawImage(lg,W/2-d/2,y-d/2,d,d); }
   y+=96*u;
   wcTS(x,'WEREWOLF PARTY',W/2,y,7*u,{font:wcF(37,900),color:'#f0d486'});
@@ -5603,9 +5607,8 @@ async function wcCardPlayer(x,A,u,st){
       const d=p.fac[f], rt=pct(d.w,d.g), ty=y+bh*0.30, tr=y+bh*0.66;
       wcT(x,facLabel(f),A.x+2*u,ty,{font:wcF(23*k,700),align:'left',maxW:A.w*0.40});
       wcT(x,rt+'%',A.x+A.w-2*u,ty,{font:wcF(23*k,900),color:'#f0d486',align:'right'});
-      x.save(); x.font=wcF(23*k,900); const pw=x.measureText(rt+'%').width; x.restore();
-      wcT(x,d.g+' '+T('wcGamesUnit')+' \u00b7 '+T('statsWins')+' '+d.w,A.x+A.w-pw-20*u,ty,
-        {font:wcF(20*k,600),color:'#9298bd',align:'right',maxW:A.w*0.40});
+      wcT(x,d.g+' '+T('wcGamesUnit')+' \u00b7 '+T('statsWins')+' '+d.w,A.x+A.w-104*u,ty,
+        {font:wcF(20*k,600),color:'#9298bd',align:'right',maxW:A.w*0.42});
       const trk=11*u*k;
       x.save(); x.fillStyle='rgba(10,14,38,.8)'; wcRR(x,A.x,tr,A.w,trk,trk/2); x.fill();
       x.fillStyle=facColor(f); wcRR(x,A.x,tr,Math.max(trk,A.w*rt/100),trk,trk/2); x.fill(); x.restore();
@@ -5641,7 +5644,8 @@ async function wcCardRank(x,A,u,st){
   const rows=wcRankRows(st,cat), top=rows.slice(0,3);
   const restAll=rows.slice(3,10);                 // อันดับ 4–10
   const HOF=24*u, G1=30*u, CAT=46*u, G2=36*u, G3=22*u, TOT=36*u;
-  const GAP=9*u, MINROW=42*u, PREFROW=48*u, MAXROW=84*u, MINPOD=190*u, MAXPOD=360*u;
+  const SLACK=Math.max(1,Math.min(1.45,A.h/(760*u)));   // v3.31.3 — การ์ดสูงให้ขยายเนื้อหาแทนเว้นกลางโล่ง
+  const GAP=9*u, MINROW=42*u, PREFROW=48*u, MAXROW=84*u*SLACK, MINPOD=190*u, MAXPOD=Math.min(430*u,360*u*SLACK);
   // ย่อ podium ก่อน เพื่อให้อันดับ 4–10 ลงครบ — ตัดแถวทิ้งเป็นทางเลือกสุดท้าย
   let nr=restAll.length, podH=MAXPOD, rowH=MAXROW;
   for(;;){
@@ -5774,7 +5778,8 @@ async function wcCardOverview(x,A,u,st){
       wcT(x,a.icon,A.x+34*u,ry+rh/2,{font:wcF(30*k)});
       wcT(x,a.title,A.x+68*u,ry+rh/2,{font:wcF(24*k,700),color:'#f0d486',align:'left',maxW:A.w*0.42});
       await wcAv(x,a.holders[0].key,a.holders[0].name,A.x+A.w*0.63,ry+rh/2,rh*0.3,null);
-      wcT(x,a.holders[0].name,A.x+A.w*0.63+rh*0.38,ry+rh/2,{font:wcF(24*k,800),align:'left',maxW:A.w*0.28});
+      const hn=a.holders.slice(0,2).map(h=>h.name).join(', ')+(a.holders.length>2?' +'+(a.holders.length-2):'');
+      wcT(x,hn,A.x+A.w*0.63+rh*0.38,ry+rh/2,{font:wcF(24*k,800),align:'left',maxW:A.w*0.28});
     }
   }
 }
@@ -5784,7 +5789,7 @@ async function wcRenderShare(cv,type,size){
   const x=cv.getContext('2d'), u=W/1080;
   try{ if(document.fonts&&document.fonts.ready) await document.fonts.ready; }catch(e){}
   wcBg(x,W,H);
-  const top=await wcHeader(x,W,u);
+  const top=await wcHeader(x,W,H,u);
   const footH=wcFooter(x,W,H,u);
   const A={x:66*u,y:top,w:W-132*u,h:H-top-footH};
   const st=buildStats();
